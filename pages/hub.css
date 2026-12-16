@@ -21,6 +21,14 @@ body { margin:0; color:var(--ink); background:radial-gradient(circle at 80% 4%,r
 .one-short { color:var(--ink); background:#f8f3e9; border:1px solid rgba(23,39,52,.15); }
 .square { color:var(--blue); background:#c9deef; }
 .chain { background:#f8825c; color:var(--ink); }
+.sprouts { background:#c4e1af; color:#153e34; }
+.untangle { background:#483875; }
+.islands { background:#153e50; }
+.hex-paths { background:#efb9a0; color:#402037; }
+.galaxies { background:#222b50; }
+.railway { background:#fce5ad; color:#17303a; }
+.loopy { background:#b5e0d6; color:#123f42; }
+.tangram { background:#372142; }
 .card-art { position:relative; overflow:hidden; display:grid; place-items:center; }
 .card-art svg { width:90%; max-width:224px; }
 .yin-yang .card-art::before { content:""; position:absolute; width:170px; height:170px; left:50%; top:50%; transform:translate(-50%,-50%); border:1px solid rgba(255,240,201,.2); border-radius:50%; }
@@ -45,6 +53,7 @@ body { margin:0; color:var(--ink); background:radial-gradient(circle at 80% 4%,r
 .card-copy strong span { font-size:17px; }
 .collection { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:24px; margin-top:18px; padding:22px 32px; border-radius:22px; background:#f8dc91; color:var(--ink); text-decoration:none; }
 .collection svg { width:74px; }
+.collection.twisty { background:#b4d8cc; }
 .collection h2 { margin:0; font:400 32px/1 Georgia,serif; letter-spacing:-.05em; }
 .collection p { margin:6px 0 0; font-size:15px; line-height:1.4; }
 .collection strong { font-size:11px; text-transform:uppercase; letter-spacing:.075em; }

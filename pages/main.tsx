@@ -1,5 +1,6 @@
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { Galaxies, HexPaths, Islands, Loopy, Railway, Sprouts, Tangram, Untangle } from "./puzzle-art";
 import "./hub.css";
 
 function PondArt() {
@@ -108,6 +109,46 @@ const games: Game[] = [
     description: "Take turns building one long chain. Each new number must be a factor or multiple of the last.",
     action: "Play at NRICH", art: <Chain />,
   },
+  {
+    name: "Sprouts", id: "sprouts", href: "https://sprouts.ashershores.com/", mode: "Two players",
+    description: "Join two dots with a curve. A new dot sprouts on your line. Whoever draws the last curve wins.",
+    action: "Play Sprouts", art: <Sprouts />,
+  },
+  {
+    name: "Untangle", id: "untangle", href: "https://puzzles.twistymaze.com/untangle", mode: "One player",
+    description: "Drag the dots until no lines cross. Can you spot the one dot that will free up several lines?",
+    action: "Play at Twisty Maze", art: <Untangle />,
+  },
+  {
+    name: "Islands", id: "islands", href: "https://bigboard.games/play/islands?players=2", mode: "Two players",
+    description: "Take turns placing dots. Surround your rival’s dots to capture them. The board wraps around!",
+    action: "Play at BigBoard", art: <Islands />,
+  },
+  {
+    name: "Entanglement", id: "hex-paths", href: "https://entanglement.gopherwoodstudios.com/", mode: "Play together",
+    description: "Take turns rotating and placing hexagons. How far can you stretch one path before it hits a wall?",
+    action: "Play at Gopherwood", art: <HexPaths />,
+  },
+  {
+    name: "Galaxies", id: "galaxies", href: "https://puzzles.twistymaze.com/galaxies", mode: "One player",
+    description: "Draw a region around each dot. Give it a half turn in your mind. Does it still fit exactly?",
+    action: "Play at Twisty Maze", art: <Galaxies />,
+  },
+  {
+    name: "Tracks", id: "railway", href: "https://puzzles.twistymaze.com/tracks", mode: "One player",
+    description: "Lay a railway between the stations. The numbers tell you how many squares need track in each row and column.",
+    action: "Play at Twisty Maze", art: <Railway />,
+  },
+  {
+    name: "Loopy", id: "loopy", href: "https://puzzles.twistymaze.com/loopy", mode: "One player",
+    description: "Join the dots to make one loop. Each number tells you how many sides of that space the loop uses.",
+    action: "Play at Twisty Maze", art: <Loopy />,
+  },
+  {
+    name: "Tangram Builder", id: "tangram", href: "https://polypad.amplify.com/tangram", mode: "One player",
+    description: "Choose a shadow, then slide, turn and flip all seven pieces to fill it. Try the boat first!",
+    action: "Play at Polypad", art: <Tangram />,
+  },
 ];
 
 function GameHub() {
@@ -149,6 +190,18 @@ function GameHub() {
         <div>
           <h2>HopToPlay</h2>
           <p>Explore Numberlink, Light Up and more logic puzzles.</p>
+        </div>
+        <strong>Browse collection <span aria-hidden="true">↗</span></strong>
+      </a>
+
+      <a className="collection twisty" href="https://puzzles.twistymaze.com/">
+        <svg aria-hidden="true" viewBox="0 0 80 64" fill="none" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round">
+          <path d="M5 17V5H75V46H47V32H60V18H33V45H19V5M5 32V59H75" stroke="#183c43" />
+          <path d="M5 17V24H26V51H40V18" stroke="#cb4630" />
+        </svg>
+        <div>
+          <h2>Twisty Maze</h2>
+          <p>Explore over 50 puzzles, from Bridges to Untangle.</p>
         </div>
         <strong>Browse collection <span aria-hidden="true">↗</span></strong>
       </a>

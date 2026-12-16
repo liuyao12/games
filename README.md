@@ -16,9 +16,20 @@ A small collection of tactile browser games for shared moments.
 - [Square It](https://nrich.maths.org/squareitnew/main.html) — claim the corners of a square before your partner does. [NRICH rules](https://nrich.maths.org/problems/square-it)
 - [Factors and Multiples](https://nrich.maths.org/factmult/) — take turns extending a chain on NRICH’s number board. [NRICH rules](https://nrich.maths.org/games/factors-and-multiples-game-two)
 
+- [Sprouts](https://sprouts.ashershores.com/) — draw curves between dots and leave your opponent without a move.
+- [Untangle](https://puzzles.twistymaze.com/untangle) — move points to remove every crossing.
+- [Islands](https://bigboard.games/play/islands?players=2) — surround the other player’s dots on a board that wraps around.
+- [Entanglement](https://entanglement.gopherwoodstudios.com/) — extend a winding path across hexagonal tiles.
+- [Galaxies](https://puzzles.twistymaze.com/galaxies) — divide a grid into rotationally symmetric regions.
+- [Tracks](https://puzzles.twistymaze.com/tracks) — use row and column clues to build a railway.
+- [Loopy](https://puzzles.twistymaze.com/loopy) — draw one loop that satisfies all the clues.
+- [Tangram Builder](https://polypad.amplify.com/tangram) — fill a silhouette with seven shapes.
+
 ## More puzzles
 
 [HopToPlay](https://hoptoplay.com/) includes Numberlink, Light Up and other logic puzzles.
+
+[Twisty Maze](https://puzzles.twistymaze.com/) offers over 50 puzzles from Simon Tatham’s collection and other contributors.
 
 ## Development
 
