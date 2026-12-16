@@ -16,6 +16,10 @@ A small collection of tactile browser games for shared moments.
 - [Square It](https://nrich.maths.org/squareitnew/main.html) — claim the corners of a square before your partner does. [NRICH rules](https://nrich.maths.org/problems/square-it)
 - [Factors and Multiples](https://nrich.maths.org/factmult/) — take turns extending a chain on NRICH’s number board. [NRICH rules](https://nrich.maths.org/games/factors-and-multiples-game-two)
 
+## More puzzles
+
+[HopToPlay](https://hoptoplay.com/) includes Numberlink, Light Up and other logic puzzles.
+
 ## Development
 
 ```bash

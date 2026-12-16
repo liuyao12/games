@@ -139,6 +139,20 @@ function GameHub() {
         ))}
       </section>
 
+      <a className="collection" href="https://hoptoplay.com/">
+        <svg aria-hidden="true" viewBox="0 0 80 64" fill="none" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 10h40v22h20" stroke="#ff6846" />
+          <path d="M10 32h19v22h41" stroke="#103f46" />
+          <circle cx="10" cy="10" r="9" fill="#ff6846" />
+          <circle cx="70" cy="54" r="9" fill="#103f46" />
+        </svg>
+        <div>
+          <h2>HopToPlay</h2>
+          <p>Explore Numberlink, Light Up and more logic puzzles.</p>
+        </div>
+        <strong>Browse collection <span aria-hidden="true">↗</span></strong>
+      </a>
+
       <footer><span>liuyao12 / games</span><span>Small games for shared moments</span></footer>
     </main>
   );
