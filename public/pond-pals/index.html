@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12244c">
+<title>Pond Pals · A puzzle for two</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;font:17px ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;color:#fff9e2;background:#092437;--gold:#ffdb69;--pink:#ff96a0;--rim:#9eedec42;--ink:#081e34;--glass:#0b2a41ed}
+body{margin:0;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button{font:inherit;font-weight:750;color:inherit;background:none;cursor:pointer;border:0;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 18px;border-radius:26px;transition:background .18s,transform .15s}
+button:focus-visible,[role=button]:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.43;cursor:default}
+button:active:enabled{transform:scale(.95)}
+svg{overflow:visible;display:block}
+.ic{height:23px;width:23px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#game{height:100vh;height:100dvh;min-height:400px;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+#scene{position:absolute;inset:0;z-index:-1;width:100%;height:100%;overflow:hidden}
+header,footer{width:min(100%,1300px);margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+h1{margin:0;font-size:clamp(30px,3.6vw,48px);font-weight:1000;letter-spacing:-.055em;text-shadow:0 4px #112645;white-space:nowrap;transform:rotate(-3deg);width:fit-content;-webkit-text-stroke:1px}
+h1 a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:.17em}h1 svg{width:.62em;height:.62em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}h1 span{color:var(--gold)}
+.pill,.dock,#turn{background:var(--glass);border:1.5px solid var(--rim);box-shadow:0 4px 0 #03192b55,inset 0 1px #fff1}
+.pill,.dock{border-radius:38px}
+.group,.dock{display:flex;align-items:center;gap:10px}
+.group{justify-self:end}
+.round{padding:0;width:48px;height:48px}
+#pond{font-size:19px;min-height:50px}
+#pond .ic{color:#7ce6ce;width:20px}
+#pond small{font-size:15px;color:#aac6db}
+#goal{font-weight:650;margin:14px auto 0;text-align:center;line-height:1.35;font-size:clamp(16px,1.85vw,22px);text-shadow:0 2px 4px #102451,0 0 15px #0e2252}
+#play{position:relative;flex:1;margin:8px auto;width:100%;min-height:0}
+#board{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-width:1200px;touch-action:manipulation}
+.pad{cursor:pointer;outline:none}
+.pad:focus-visible .halo{stroke:white;stroke-width:7}
+.dock{gap:0;width:fit-content;padding:4px 7px}
+.dock button{padding:0 12px;min-width:48px}
+.dock i{height:22px;width:1px;background:var(--rim)}
+#turn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:78px;padding:8px 25px 8px 17px;border-radius:42px;border-color:var(--player);color:var(--player);min-width:268px}
+#turn svg{width:59px;height:55px;flex:none}
+#turn b{display:block;line-height:1.16;font-weight:850;font-size:23px;letter-spacing:-.03em}
+#turn small{display:block;font-size:15px;color:#e2f0f3;margin-top:3px;font-weight:600}
+#count{font-weight:750;font-size:16px;white-space:nowrap;text-shadow:0 2px 4px #051b37;display:flex;align-items:center;gap:6px;padding:0 10px}
+#count .ic{color:#79dfd4}
+#hint{background:#ffdf81;color:#12344b;box-shadow:0 3px 0 #db9c45;font-size:18px;min-height:49px}
+#toast{position:absolute;bottom:calc(100% + 9px);background:#071c31f7;border:1px solid #94e2df66;box-shadow:0 3px 14px #0018;padding:10px 18px;border-radius:20px;text-align:center;font-size:16px;max-width:min(500px,90vw);left:50%;width:max-content;transform:translateX(-50%);pointer-events:none}
+footer{position:relative}
+@media(hover:hover){.pill:hover,.dock button:enabled:hover,.level:hover{background:#204a64}#hint:hover,.primary:hover{background:#fff0b3}}
+dialog{background:linear-gradient(160deg,#16455c,#0b263e 85%);color:inherit;border:1.5px solid #80cfc677;border-radius:30px;width:min(460px,92vw);max-height:90dvh;padding:28px;box-shadow:0 24px 110px #001622aa;text-align:center}
+dialog::backdrop{background:#03112abd;backdrop-filter:blur(6px)}
+h2{margin:4px 0 14px;font-size:31px;letter-spacing:-.04em}
+p{line-height:1.48;font-weight:550;color:#dbeef4}
+.primary{background:var(--gold);color:#0b2b38;min-height:50px;padding:0 26px;font-size:18px;box-shadow:0 4px #d69541;margin:8px 0 6px}
+.close{position:absolute;right:10px;top:10px}
+#levels{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:22px}
+.level{position:relative;background:#082237;border:2px solid #7de9d83b;border-radius:18px;min-height:62px;font-size:22px}
+.level[aria-current]{border-color:var(--gold)}
+.done{color:#7af1c3}
+.done .ic{position:absolute;right:4px;top:4px;width:15px;height:15px;stroke-width:3}
+.pair{display:flex;justify-content:center;gap:8px;margin:0 auto 8px}
+.pair svg{width:80px;height:76px}
+.rules{text-align:left;padding-left:26px;line-height:1.45;font-weight:550}
+.rules li{padding:5px 0 5px 4px}
+.rules li::marker{color:var(--gold);font-weight:900}
+#replay{display:block;margin:5px auto;color:#c3e8ee}
+#winText{background:#061e3280;border-radius:18px;padding:15px}
+@keyframes breathe{50%{opacity:.48}}
+@keyframes glint{50%{opacity:.25;transform:translateY(-5px)}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.halo{animation:breathe 2.2s ease-in-out infinite}
+.glint{animation:glint 4s ease-in-out infinite}
+#win[open] .pair{animation:pop .38s ease-out}
+@media(max-width:960px){
+#game{padding-left:16px;padding-right:16px}
+.group{gap:7px}#count{padding:0 4px}.dock button{padding:0 9px}
+#turn{min-width:230px;padding:7px 18px 7px 10px;gap:7px}
+#turn b{font-size:21px}
+#hint{padding:0 14px}
+}
+@media(max-width:810px){.optional{display:none}#count{gap:4px}}
+@media(max-aspect-ratio:9/10){#goal{margin-top:3.5vh;max-width:80%;font-size:clamp(16px,3vw,22px)}#game{padding-bottom:max(4vh,env(safe-area-inset-bottom))}}
+@media(max-width:650px){
+header{gap:5px}h1{font-size:clamp(20px,5.8vw,31px)}#game{padding-left:10px;padding-right:10px}
+#pond{font-size:15px;gap:5px;padding:0 12px}#pond small,#pond .ic{display:none}
+.round,#help,#pond{min-height:44px;height:44px}#help,.round{width:44px;padding:0}
+#turn{min-width:0;padding:7px 13px;min-height:60px;text-align:center}
+#turn small{font-size:12px}#turn b{font-size:17px}#turn svg,#count .ic{display:none}
+footer{gap:4px}.dock{padding:2px}.dock button{padding:0;min-width:42px}
+#hint{padding:0;width:45px;min-height:45px}.hintLabel{display:none}#count{font-size:14px}footer .group{gap:0}
+}
+@media(max-height:620px){#game{padding-top:7px;padding-bottom:max(8px,env(safe-area-inset-bottom))}#turn{min-height:56px;padding-block:3px}#turn svg{height:46px;width:49px}#goal{margin-top:3px;font-size:15px}#play{margin:2px auto}#turn small{font-size:13px}#turn b{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<path id="grid" d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h6v6h-6z"/>
+<g id="question"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 116 0c0 2-3 2-3 5m0 3v.2"/></g>
+<path id="undoIcon" d="M8 4L2 10l6 6M3 10h11q7 0 7 6v3"/>
+<path id="again" d="M3 11a9 9 0 119 10q-5 0-8-5M3 4v7h7"/>
+<path id="bulb" d="M9 17c0-4-4-4-4-9a7 7 0 1114 0c0 5-4 5-4 9zm1 4h4"/>
+<path id="audioOn" d="M3 9h4l6-5v16l-6-5H3zM16 9q3 3 0 6m3-9q6 6 0 12"/>
+<path id="audioOff" d="M3 9h4l6-5v16l-6-5H3zM17 10l5 5m0-5l-5 5"/>
+<path id="cross" d="M6 6l12 12M18 6L6 18"/>
+<path id="tick" d="M4 13l5 5L20 6"/>
+<path id="spark" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12Z"/>
+<linearGradient id="leaf" x2=".35" y2="1"><stop stop-color="#aff27b"/><stop offset="1" stop-color="#48c98d"/></linearGradient>
+<linearGradient id="leafHot" x2=".25" y2="1"><stop stop-color="#ecfc93"/><stop offset="1" stop-color="#7add75"/></linearGradient>
+<linearGradient id="petal" x2=".25" y2="1"><stop stop-color="#fff0ce"/><stop offset=".6" stop-color="#ff91b2"/><stop offset="1" stop-color="#ed5897"/></linearGradient>
+<radialGradient id="aura"><stop stop-color="#fff9ac" stop-opacity=".8"/><stop offset="1" stop-color="#fef982" stop-opacity="0"/></radialGradient>
+<g id="flower">
+<ellipse cy="3" rx="29" ry="6" fill="#063444" opacity=".6"/>
+<g fill="url(#petal)" stroke="#ffcfca" stroke-width="1">
+<path d="M0 0Q-24-6 0-36Q24-6 0 0"/>
+<path d="M0 0Q-25 1-24-26Q-3-24 0 0M0 0Q25 1 24-26Q3-24 0 0"/>
+<path d="M0 1Q-23 7-35-12Q-11-16 0 1M0 1Q23 7 35-12Q11-16 0 1"/>
+</g><ellipse cy="-5" rx="10" ry="5" fill="#ffde78"/></g>
+<g id="frog">
+<ellipse cy="31" rx="38" ry="6" fill="#033f4f" opacity=".32"/>
+<g stroke="var(--edge)" stroke-linejoin="round" stroke-width="2.4" fill="var(--skin)">
+<ellipse cx="-25" cy="19" rx="14" ry="12"/><ellipse cx="25" cy="19" rx="14" ry="12"/>
+<ellipse cy="9" rx="27" ry="24"/>
+<ellipse cy="17" rx="17" ry="15" fill="#fff1c8" stroke="none"/>
+<path d="M-17 19l-6 9q-5 7 2 6l3-1q3 4 6-1 7 2 5-4l-2-6M17 19l6 9q5 7-2 6l-3-1q-3 4-6-1-7 2-5-4l2-6"/>
+<path d="M-34-19C-36-43-6-48-3-29H3C9-49 36-41 34-19C51 20 8 18 0 18S-50 20-34-19Z"/>
+</g>
+<ellipse cy="9" rx="23" ry="8" fill="#fff1c8" opacity=".46"/>
+<g fill="#fffbef"><circle cx="-19" cy="-25" r="11"/><circle cx="19" cy="-25" r="11"/></g>
+<g fill="#291934"><ellipse cx="-17" cy="-24" rx="7" ry="8"/><ellipse cx="17" cy="-24" rx="7" ry="8"/></g>
+<g fill="white"><circle cx="-19" cy="-27" r="2.6"/><circle cx="15" cy="-27" r="2.6"/></g>
+<g fill="#ee6170" opacity=".7"><ellipse cx="-24" cy="-5" rx="7" ry="4"/><ellipse cx="24" cy="-5" rx="7" ry="4"/></g>
+<path d="M-9-5Q0 6 9-5" fill="none" stroke="#4d2331" stroke-width="3" stroke-linecap="round"/>
+<path d="M-5-16v1M5-16v1" stroke="var(--edge)" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g id="sunny" style="--edge:#b66924;--skin:#ffda51"><use href="#frog"/>
+<path d="M0-30Q-14-28-15-44Q-2-45 0-33Q3-49 18-47Q15-30 0-30" fill="#8ae692" stroke="#317c56" stroke-width="2"/></g>
+<g id="berry" style="--edge:#ae415a;--skin:#ff929b"><use href="#frog"/>
+<g transform="translate(1 -36)" fill="#fff0d7"><ellipse cy="-6" rx="4" ry="7"/><ellipse cy="6" rx="4" ry="7"/><ellipse cx="-6" rx="7" ry="4"/><ellipse cx="6" rx="7" ry="4"/><circle r="5" fill="#ffc142"/></g></g>
+</defs></svg>
+<main id="game">
+<svg id="scene" aria-hidden="true"></svg>
+<header>
+<h1><a id="home" href="/games/" aria-label="Pond Pals · Back to Pocket Arcade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 8 12l8 8"/></svg>Pond <span>Pals</span></a></h1>
+<button class="pill" id="pond" aria-label="Choose pond"><svg class="ic"><use href="#grid"/></svg><span id="number"></span><small id="total"></small></button>
+<div class="group">
+<button class="pill round" id="sound" aria-label="Sound" aria-pressed="false"><svg class="ic"><use href="#audioOff"/></svg></button>
+<button class="pill" id="help" aria-label="How to play"><svg class="ic"><use href="#question"/></svg><span class="optional">How to play</span></button>
+</div></header>
+<div id="goal">Light every path once and meet on the same lily pad.</div>
+<div id="play"><svg id="board" aria-label="Pond puzzle" role="group"></svg></div>
+<footer>
+<div class="dock">
+<button id="undo" aria-label="Undo last hop"><svg class="ic"><use href="#undoIcon"/></svg><span class="optional">Undo</span></button><i></i>
+<button id="reset" aria-label="Restart pond"><svg class="ic"><use href="#again"/></svg><span class="optional">Restart</span></button>
+</div>
+<div id="turn" aria-live="polite"></div>
+<div class="group">
+<span id="count"></span>
+<button id="hint" aria-label="Get a hint"><svg class="ic"><use href="#bulb"/></svg><span class="hintLabel">Hint</span></button>
+</div>
+<div id="toast" role="status" hidden></div>
+</footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+<button class="close round" aria-label="Close"><svg class="ic"><use href="#cross"/></svg></button>
+<div class="pair"></div><h2 id="guideTitle">One frog each!</h2>
+<ol class="rules">
+<li>Share the iPad. Pick <b style="color:var(--gold)">Sunny</b> or <b style="color:var(--pink)">Berry</b> and take turns.</li>
+<li>Tap a glowing pad to hop along a dotted path. Your frog lights it up. A lit path can’t be used again.</li>
+<li>You can visit a pad many times, even together. Light every path and finish on the same pad.</li>
+</ol>
+<p>Stuck? Undo a hop together or tap Hint. The frogs take turns going first in each new pond.</p>
+<button class="primary close">Let’s hop!</button></dialog>
+<dialog id="picker" aria-labelledby="pickTitle">
+<button class="close round" aria-label="Close"><svg class="ic"><use href="#cross"/></svg></button>
+<h2 id="pickTitle">Choose a pond</h2>
+<p id="summary"></p><div id="levels"></div></dialog>
+<dialog id="win" aria-labelledby="winTitle">
+<div class="pair"></div><h2 id="winTitle"></h2><p id="winText"></p>
+<button class="primary" id="next"></button><button id="replay">Play again</button>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const icon = id => '<svg class="ic" aria-hidden="true"><use href="#'+id+'"/></svg>';
+const portrait = n => '<svg viewBox="-45 -49 90 90" aria-hidden="true"><use href="#'+(n?'berry':'sunny')+'"/></svg>';
+document.querySelectorAll('.pair').forEach(el=>el.innerHTML=portrait(0)+portrait(1));
+const names=['Sunny','Berry'], colors=['#ffdc5b','#ff939f'];
+// Draw the shoreline around the available screen, keeping the middle clear for play.
+function landscape(){
+ const w=$('game').clientWidth,h=$('game').clientHeight,H=h*.215,s=Math.min(1.2,w/940,h/680);
+ let seed=673;
+ function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+ let art=`<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101e48"/><stop offset=".54" stop-color="#40497f"/><stop offset=".84" stop-color="#ab7397"/><stop offset="1" stop-color="#ffa281"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#367791"/><stop offset=".24" stop-color="#125572"/><stop offset=".68" stop-color="#0c435b"/><stop offset="1" stop-color="#071d39"/></linearGradient>
+ <radialGradient id="lagoon"><stop stop-color="#2bc5ae" stop-opacity=".36"/><stop offset="1" stop-color="#2bc5ae" stop-opacity="0"/></radialGradient>
+ <g id="reed"><path d="M0 4Q-4-50-38-74Q-12-39-11 3M-2 3Q8-74 38-87Q18-55 10 4M0 4Q-12-87-2-111Q-2-56 7 4"/></g>
+ <g id="rush"><path d="M0 10Q0-28-7-83" stroke="#286255" stroke-width="4"/><path d="M-7-83l-5-28" stroke="#a45850" stroke-width="11" stroke-linecap="round"/><path d="M-9-103l-1-7" stroke="#ed9b65" stroke-width="4" stroke-linecap="round"/></g></defs>
+ <rect width="${w}" height="${H+1}" fill="url(#sky)"/>
+ <rect y="${H}" width="${w}" height="${h-H}" fill="url(#water)"/>
+ <ellipse cx="${w*.5}" cy="${h*.54}" rx="${w*.55}" ry="${h*.5}" fill="url(#lagoon)"/>`;
+ for(let i=0;i<80;i++){
+  const x=w*rnd(),y=H*rnd()*.85;
+  art+=i%8?`<circle cx="${x}" cy="${y}" r="${rnd()*1.2+.3}" fill="#ffefd5" opacity="${rnd()*.6+.25}"/>`:`<use href="#spark" transform="translate(${x} ${y}) scale(${.22+rnd()*.37})" fill="#ffeab9"/>`;
+ }
+ const moon=w*(w<h ? .912 : .795);
+ art+=`<g transform="translate(${moon} ${H*.62}) scale(${s})"><circle r="100" fill="url(#aura)" opacity=".36"/><circle r="28" fill="#ffedbb"/><circle cx="6" cy="-9" r="4" fill="#ffe0a4"/><circle cx="12" cy="-1" r="2" fill="#ffe0a4"/></g>`;
+ for(let i=0;i<25;i++){
+  const y=rnd()*h*.24;
+  art+=`<ellipse cx="${moon+(rnd()-.5)*(y*.5+55)}" cy="${H+y}" rx="${rnd()*27+5}" ry="${rnd()*2+.5}" fill="#ffc49b" opacity="${.45*(1-y/(h*.24))}"/>`;
+ }
+ for(let layer=0;layer<3;layer++){
+  let bank='',trees='';
+  for(let x=-10;x<w+12;x+=5){
+   const distance=Math.abs(x/w-.5)*2;
+   const y=H*(.82+layer*.09-.22*distance**4+.06*Math.sin(x/w*13+layer*2)+.038*Math.cos(x/w*27+layer*5));
+   bank+='L'+x+' '+y;
+   if(layer>0 && rnd()<.55){
+    const a=(rnd()*.7+.5)*H*(.06+.28*distance**4)*layer*.82;
+    trees+=`<path transform="translate(${x} ${y+2}) scale(${a/50})" d="M0-50L-8-29L-4-31L-12-15L-7-17L-16 2H16L7-17L12-15L4-31L8-29Z"/>`;
+   }
+  }
+  const edge=H*(.93+layer*.06);
+  art+=`<g fill="${['#62547f','#343968','#122e4b'][layer]}"><path d="M-10 ${edge}${bank}L${w+12} ${edge}Q${w/2} ${edge-7} -10 ${edge}"/>${trees}</g>`;
+ }
+ for(let i=0;i<w*h/5100;i++){
+  const x=rnd()*w,y=H+(h-H)*rnd();
+  art+=`<ellipse cx="${x}" cy="${y}" rx="${rnd()*28+4}" ry="${.5+rnd()*1.75}" fill="${i%3?'#67d9cd':'#042040'}" opacity="${.08+rnd()*.16}"/>`;
+ }
+ for(const side of [0,1]){
+  art+=`<g transform="translate(${side*w} 0) scale(${side?-1:1} 1)">`;
+  for(let j=0;j<3;j++){
+   let y=h*(.38+j*.24)+(side?-.02:.02)*h;
+   art+=`<g transform="translate(0 ${y}) scale(${s})"><ellipse cx="0" rx="${j===2?125:64}" ry="13" fill="#062642" opacity=".65"/>`;
+   for(let i=0;i<6;i++)art+=`<use href="#reed" fill="${['#0e5563','#0e4056','#0d3048'][i%3]}" transform="translate(${rnd()*36} ${rnd()*12-6}) rotate(${rnd()*50-20}) scale(${.35+rnd()*.59})"/>`;
+   art+='</g>';
+  }
+  for(let i=0;i<11;i++){
+   const x=(.012+.065*rnd())*w,y=h*(.28+(i+side*.4)*.058);
+   art+=`<g transform="translate(${x} ${y}) scale(${(.45+rnd()*.74)*s})"><ellipse rx="38" ry="12" cy="4" fill="#072a46"/><path d="M38 0A38 12 0 1 1 32-6L3 0Z" fill="${['#18817d','#166877','#237a76'][i%3]}"/>${i%4===1?'<use href="#flower" transform="scale(.78)"/>':''}</g>`;
+  }
+  for(let i=0;i<38;i++){
+   const x=w*rnd()*.51,y=h+8;
+   const a=(1-x/w*2)**3;
+   art+=`<g transform="translate(${x} ${y}) scale(${s*(.38+a*1.45)})">${i%6?'':'<use href="#rush"/>'}<use href="#reed" fill="${['#0a3945','#06263b','#061c33'][i%3]}" transform="rotate(${rnd()*60-25})"/></g>`;
+  }
+  for(let i=0;i<24;i++){
+   const x=w*rnd()*.196,y=h*(.21+rnd()*.76);
+   art+=`<g transform="translate(${x} ${y})"><g class="glint" style="animation-delay:-${rnd()*4}s"><circle r="14" fill="url(#aura)" opacity=".48"/><circle r="${rnd()*1.6+.8}" fill="#ffed83"/></g></g>`;
+  }
+  art+='</g>';
+ }
+ $('scene').innerHTML=art;
+}
+// Each word traces a trail through numbered pads. The first word joins the
+// starting pads. The remaining words are closed loops attached to that trail.
+const designs=[
+ ['110,250 295,82 605,82 790,250 605,418 295,418','03 0123450','Imagine joining your two trails where the frogs met. You just drew the whole pond in one stroke!'],
+ ['260,250 445,250 640,250 94,250 260,70 260,430 640,70 640,430 805,250','012 04350 26872','What happens if a frog heads straight for the middle? Finish the loop on each side before leaving it behind.'],
+ ['114,250 450,250 786,250 290,74 605,74 605,426 290,426','012 031425160','Try counting the paths at each pad. Most come in pairs, one to hop in and one to hop out.'],
+ ['107,250 300,250 600,250 793,250 205,75 450,75 695,75 695,425 450,425 205,425','0123 04190 15281 26372','When both frogs share a pad, you can split up again. Which loops could you have saved for last?'],
+ ['115,250 295,75 450,250 605,75 785,250 605,425 295,425 450,72 450,428','024 017260 234582','Find the two pads with an odd number of paths. They mark the ends of the one long trail you made.'],
+ ['90,250 270,250 450,250 630,250 810,250 175,78 355,78 545,78 725,78 725,422 545,422 355,422 175,422','01234 051c0 162b1 273a2 38493','The small diamonds give you choices. Can you spot a route that leaves a whole diamond until the very end?'],
+ ['100,250 300,250 450,250 600,250 800,250 200,75 450,75 700,75 700,425 450,425 200,425','01234 051a0 37483 16391','What if you swap the frogs’ moves and play the trail backward? It still lights every path.'],
+ ['85,250 270,250 450,250 630,250 815,250 175,75 355,75 545,75 725,75 725,425 545,425 355,425 175,425','01234 05162bc0 278493a2','When you light a path, pretend it disappears. Can you see which dotted paths still connect the frogs?'],
+ ['95,250 270,250 450,250 630,250 805,250 95,75 270,75 450,75 630,75 805,75 95,425 270,425 450,425 630,425 805,425','01234 0567894edcba0 173c1','A path that holds two parts of the pond together is called a bridge. Cross it too early and you can leave paths behind.'],
+ ['110,250 280,250 450,250 620,250 790,250 110,75 280,75 450,75 620,75 790,75 110,425 280,425 450,425 620,425 790,425','01234 0561ba0 3894ed3 172c1','If you draw a loop from your trail and return to the same spot, you can add it without changing the finish.'],
+ ['173,250 310,250 450,250 590,250 727,250 205,75 365,75 535,75 695,75 695,425 535,425 365,425 205,425 45,250 855,250','01234 05162738493a2b1c0 d5678e9abcd','You made one long trail out of lots of loops. Could you and your partner each describe half of it?'],
+ ['95,250 270,250 450,250 630,250 805,250 95,75 270,75 450,75 630,75 805,75 95,425 270,425 450,425 630,425 805,425','01234 0567894edcba0 162b1 283d2','Mathematicians call a walk that uses every path exactly once an Euler trail. Try drawing a pond of your own for each other!']
+];
+const ponds=designs.map(([coords,words,lesson])=>{
+ const points=coords.split(' ').map(pair=>pair.split(',').map(Number)), edges=[];
+ const trails=words.split(' ').map(word=>Array.from(word,digit=>parseInt(digit,16)));
+ for(const path of trails)for(let i=1;i<path.length;i++)edges.push([path[i-1],path[i]]);
+ return {points,edges,start:[trails[0][0],trails[0].at(-1)],lesson};
+});
+const saveKey='pond-pals-v1';
+let level=0,moves=[],done=new Set(),sound=false,context,busy=false,suggest=-1,timer;
+try{
+ const data=JSON.parse(localStorage.getItem(saveKey));
+ if(data && ponds[data.level]){
+  done=new Set(data.done.filter(i=>ponds[i]));sound=data.sound===true;
+  level=data.level;
+  for(const target of data.moves){
+   if(!state().options.includes(target))break;
+   moves.push(target);
+  }
+ }
+}catch{}
+function save(){
+ try{localStorage.setItem(saveKey,JSON.stringify({level,moves,done:[...done],sound}))}catch{}
+}
+function state(history=moves){
+ const pond=ponds[level],pos=pond.start.slice(),used=new Map();
+ let player=level%2;
+ for(const target of history){
+  const edge=pond.edges.findIndex(pair=>pair.includes(pos[player])&&pair.includes(target));
+  used.set(edge,player);pos[player]=target;player=1-player;
+ }
+ const left=pond.edges.filter((_,i)=>!used.has(i));
+ const options=left.filter(pair=>pair.includes(pos[player])).map(pair=>pair.find(point=>point!==pos[player]));
+ return {pos,player,used,left,options};
+}
+// Moving either endpoint of a trail preserves the required degree parities.
+// A finish exists precisely when all remaining paths are still reachable.
+function solvable({left,pos}){
+ const seen=new Set([pos[0]]);
+ for(const vertex of seen)for(const pair of left)if(pair.includes(vertex))pair.forEach(v=>seen.add(v));
+ return seen.has(pos[1]) && left.every(([a])=>seen.has(a));
+}
+function hint(){
+ if(busy)return;
+ const {options,left}=state();
+ if(!left.length){finish();return}
+ suggest=options.find(v=>solvable(state([...moves,v])))??-1;
+ draw();
+ if(suggest<0){
+  let n=1;while(n<moves.length&&!solvable(state(moves.slice(0,-n))))n++;
+  notify('Some paths are cut off. Undo '+n+(n===1?' hop.':' hops.'),6000);
+ }else notify('Try the pad with the star.',3200);
+}
+function notify(message,ms=4000){
+ clearTimeout(timer);$('toast').hidden=!message;$('toast').textContent=message;
+ if(message&&ms)timer=setTimeout(()=>notify(''),ms);
+}
+function chime(notes){
+ if(!sound)return;
+ try{
+  context??=new (window.AudioContext||window.webkitAudioContext)();
+  if(context.state==='suspended')context.resume();
+  notes.forEach((freq,i)=>{
+   const t=context.currentTime+i*.115,osc=context.createOscillator(),vol=context.createGain();
+   osc.frequency.value=freq;osc.type='sine';
+   vol.gain.setValueAtTime(.001,t);vol.gain.exponentialRampToValueAtTime(.105,t+.015);vol.gain.exponentialRampToValueAtTime(.001,t+.42);
+   osc.connect(vol);vol.connect(context.destination);osc.start(t);osc.stop(t+.44);
+  });
+ }catch{}
+}
+function soundUI(){
+ $('sound').setAttribute('aria-pressed',sound);
+ $('sound').innerHTML=icon(sound?'audioOn':'audioOff');
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let xy=[],size;
+function draw(){
+ const pond=ponds[level],{pos,player,used,options,left}=state();
+ const board=$('board'),aspect=board.clientWidth/board.clientHeight,vertical=aspect<.97;
+ const wide=vertical?1/aspect:aspect;
+ const height=Math.min(770,Math.max(465,900/wide));
+ board.setAttribute('viewBox',vertical?`0 0 ${height} 900`:`0 0 900 ${height}`);
+ xy=pond.points.map(([x,y])=>{
+  const v=height/2+(y-250)*(height-140)/360;
+  return vertical?[height-v,x]:[x,v];
+ });
+ size=pond.points.length<=7?1.13:pond.points.length>=15 ? .89 : 1;
+ let art='';
+ pond.edges.forEach(([a,b],i)=>{
+  const [x,y]=xy[a],[u,v]=xy[b],lit=used.has(i),color=colors[used.get(i)],len=Math.hypot(x-u,y-v);
+  const path=`<path d="M${x} ${y}L${u} ${v}" stroke-linecap="round" `;
+  art+=path+'stroke="#072b41" stroke-width="14" opacity=".46"/>';
+  if(lit){
+   art+=path+`stroke="${color}" stroke-width="21" opacity=".16"/>`+path+`stroke="${color}" stroke-width="9"/>`+path+'stroke="#fffacb" stroke-width="3" opacity=".75"/>';
+  }else{
+   const gap=len/Math.round(len/20);
+   art+=path+`stroke="#dafbf4" stroke-width="6.3" stroke-dasharray="5 ${gap-5}" stroke-dashoffset="2.5"/>`;
+  }
+ });
+ xy.forEach(([x,y],i)=>{
+  const hot=options.includes(i),here=pos[player]===i;
+  const angle=[-27,23,155,202,300,46,196][i%7];
+  const leaf='M44 -9A45 34 0 1 0 44 9L9 0Z';
+  const text='Hop to lily pad '+(i+1)+(pos[1-player]===i?' with '+names[1-player]:'');
+  art+=`<g transform="translate(${x} ${y}) scale(${size})" ${hot?`class="pad" data-pad="${i}" role="button" tabindex="0" aria-label="${text}"`:'aria-hidden="true"'}>`;
+  art+='<ellipse cy="8" rx="61" ry="39" stroke="#85e2d0" stroke-width="1.7" opacity=".24" fill="none"/><ellipse cy="8" rx="48" ry="34" fill="#001d32" opacity=".44"/>';
+  if(hot)art+=`<ellipse rx="80" ry="72" fill="url(#aura)" opacity=".75"/><ellipse class="halo" rx="53" ry="44" stroke="#fff8a1" stroke-width="4" fill="none"/>`;
+  if(here&&left.length)art+=`<ellipse cy="2" rx="52" ry="42" fill="none" stroke="${colors[player]}" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/>`;
+  art+=`<g transform="rotate(${angle}) scale(1 .99)"><path d="${leaf}" transform="translate(${5*Math.sin(angle*Math.PI/180)} ${5*Math.cos(angle*Math.PI/180)})" fill="#117353" stroke="#095443" stroke-width="2"/>
+  <path d="${leaf}" fill="url(#${hot?'leafHot':'leaf'})" stroke="${hot?'#fff9bd':'#96e883'}" stroke-width="2"/>
+  <path d="M-36 0H1M-24 22L1 0L-24-22M8-27L1 0L8 27" fill="none" stroke="#299c63" opacity=".32" stroke-linecap="round" stroke-width="2"/>
+  <ellipse cx="-23" cy="-10" rx="5.5" ry="4.4" fill="#edffea" opacity=".76"/><circle cx="-15" cy="-16" r="2.4" fill="#edffea" opacity=".78"/></g>`;
+  if(hot)art+='<use href="#spark" x="-40" y="-31" fill="#fff9b9"/><use href="#spark" transform="translate(43 22) scale(.63)" fill="#fff9b9"/>';
+  art+='<circle r="58" fill="transparent"/></g>';
+ });
+ for(const n of [1-player,player]){
+  const [x,y]=xy[pos[n]],both=pos[0]===pos[1];
+  art+=`<g transform="translate(${x+(both?(n?24:-24):0)} ${y-size*21})" pointer-events="none"><g id="jumper${n}"><use href="#${n?'berry':'sunny'}" transform="scale(${size*(both ? .76 : 1.05)})"/></g></g>`;
+ }
+ if(suggest>=0){
+  art+=`<g pointer-events="none" transform="translate(${xy[suggest].join(' ')}) translate(0 ${pos.includes(suggest)?22:0})"><path d="M0-30L9-10L31-8L15 7L19 28L0 17L-19 28L-15 7L-31-8L-9-10Z" fill="#ffdc54" stroke="#743e1e" stroke-linejoin="round" stroke-width="5"/></g>`;
+ }
+ board.innerHTML=art;
+ $('number').textContent='Pond '+(level+1);
+ $('total').textContent='/ '+ponds.length;
+ $('pond').setAttribute('aria-label','Pond '+(level+1)+' of '+ponds.length+'. Choose a pond');
+ $('turn').style.setProperty('--player',colors[player]);
+ $('turn').innerHTML=portrait(player)+'<div><b>'+(!left.length?'Together!':options.length?names[player]+'’s turn':'No path left')+'</b><small>'+(!left.length?'Every path is lit':options.length?'Tap a glowing pad':'Undo or try a hint')+'</small></div>';
+ $('count').innerHTML='<svg class="ic" style="fill:currentColor;stroke:none" viewBox="-12 -12 24 24"><use href="#spark"/></svg>'+used.size+' / '+pond.edges.length+'<span class="optional">lit</span>';
+ $('undo').disabled=$('reset').disabled=!moves.length;
+}
+function hop(target,keyboard=false){
+ if(busy)return;
+ const {options,pos,player}=state();
+ if(!options.includes(target))return;
+ busy=true;suggest=-1;notify('');
+ const [x,y]=xy[pos[player]],[u,v]=xy[target];
+ const frog=$('jumper'+player);
+ chime(player?[523,659]:[392,523]);
+ const land=()=>{
+  moves.push(target);busy=false;
+  const {left,options}=state();
+  if(!left.length)done.add(level);
+  save();draw();
+  if(!left.length)finish();
+  else if(!options.length)notify('No dotted path from here. Try Undo.',0);
+  if(keyboard&&left.length)(document.querySelector('.pad')||$('undo')).focus();
+ };
+ if(reduce.matches||!frog.animate)return land();
+ const motion=frog.animate([{transform:'translate(0,0)'},{transform:`translate(${(u-x)*.5}px,${(v-y)*.5-60}px) scale(1.15)`},{transform:`translate(${u-x}px,${v-y}px)`}],{duration:340,easing:'ease-in-out'});
+ motion.finished.then(land,land);
+}
+function finish(){
+ const all=done.size===ponds.length;
+ $('winTitle').textContent=all?'All ponds solved!':'Pond '+(level+1)+' solved!';
+ $('winText').textContent=ponds[level].lesson;
+ $('next').textContent=all?'Choose a pond':'Next pond';
+ if(!$('win').open)$('win').showModal();
+ chime([523,659,784,1046]);
+}
+function start(index){
+ moves=[];level=index;suggest=-1;notify('');save();draw();
+}
+function choose(){
+ if(busy)return;
+ $('summary').textContent=done.size+' of '+ponds.length+' solved together';
+ $('levels').innerHTML=ponds.map((_,i)=>`<button data-level="${i}" class="level ${done.has(i)?'done':''}" ${i===level?'aria-current="true"':''} aria-label="Pond ${i+1}${done.has(i)?' solved':''}">${i+1}${done.has(i)?icon('tick'):''}</button>`).join('');
+ $('picker').showModal();
+}
+$('levels').onclick=e=>{
+ const btn=e.target.closest('button');if(!btn)return;
+ $('picker').close();
+ const index=Number(btn.dataset.level);
+ if(level!==index||!state().left.length)start(index);
+};
+$('picker').onclose=()=>{if(!state().left.length)finish()};
+$('pond').onclick=choose;
+$('next').onclick=()=>{
+ $('win').close();
+ if(done.size===ponds.length)return choose();
+ let i=(level+1)%ponds.length;
+ while(done.has(i))i=(i+1)%ponds.length;
+ start(i);
+};
+$('replay').onclick=()=>{$('win').close();start(level)};
+$('win').oncancel=e=>e.preventDefault();
+$('help').onclick=()=>{if(!busy)$('guide').showModal()};
+document.querySelectorAll('.close').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close());
+$('sound').onclick=()=>{sound=!sound;soundUI();save();chime([392,523])};
+$('hint').onclick=hint;
+$('reset').onclick=()=>{if(!busy)start(level)};
+$('undo').onclick=()=>{
+ if(busy||!moves.length)return;
+ moves.pop();suggest=-1;notify('');save();draw();chime([330]);
+};
+$('board').onclick=e=>{
+ const pad=e.target.closest('[data-pad]');
+ if(pad)hop(Number(pad.dataset.pad));
+};
+$('board').onkeydown=e=>{
+ if(e.target.hasAttribute('data-pad')&&['Enter',' '].includes(e.key)){
+  e.preventDefault();if(!e.repeat)hop(Number(e.target.dataset.pad),true);
+ }
+};
+function layout(){landscape();draw()}
+window.addEventListener('resize',layout);
+soundUI();layout();
+if(!state().left.length)finish();
+</script>
+</body>
+</html>
