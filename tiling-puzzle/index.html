@@ -26,7 +26,7 @@
       </nav>
       <section class="intro" aria-labelledby="title">
         <p id="puzzle-kicker" class="eyebrow">TODAY’S CALENDAR</p>
-        <h1 id="title">Make every piece<br /><em>fit.</em></h1>
+        <h1 id="title">Make every piece <em>fit.</em></h1>
       </section>
       <section class="game" aria-label="Tiling puzzle">
         <div class="board-wrap">
@@ -38,7 +38,7 @@
             <button class="board-edge-control edge-top" type="button" data-dimension="height" data-step="1" aria-label="Increase board height" hidden>+</button>
             <button class="board-edge-control edge-left" type="button" data-dimension="width" data-step="-1" aria-label="Decrease board width" hidden>−</button>
             <div class="board-stage">
-              <div id="board" class="board" role="grid" aria-label="Puzzle board"></div>
+              <div id="board" class="board" role="grid" aria-label="Puzzle board" aria-describedby="draw-guide"></div>
               <div id="tile-layer" class="tile-layer" aria-label="Placed tiles"></div>
               <output id="dimension-output" class="board-dimension" hidden>8 × 8</output>
               <div id="win" class="win" hidden>
@@ -52,39 +52,28 @@
           </div>
         </div>
         <aside class="controls" aria-label="Puzzle controls">
-          <div class="control-section">
-            <span class="label">Board</span>
-            <div id="calendar-info" class="calendar-info">
-              <span id="calendar-size">7 columns · 6 weeks</span>
-            </div>
-            <p id="missing-count" class="missing-count">Today stays visible</p>
-          </div>
           <div class="control-section piece-section">
-            <span class="label">Pieces</span>
-            <div class="piece-controls" aria-label="Drag a piece to the board">
-              <button class="piece-tray" type="button" data-piece-kind="tri" data-piece-rotation="0" aria-label="Drag L-triomino, orientation 1">
-                <span class="piece-preview tile-shape" data-rotation="0" aria-hidden="true"></span>
-              </button>
-              <button class="piece-tray" type="button" data-piece-kind="tri" data-piece-rotation="1" aria-label="Drag L-triomino, orientation 2">
-                <span class="piece-preview tile-shape" data-rotation="1" aria-hidden="true"></span>
-              </button>
-              <button class="piece-tray" type="button" data-piece-kind="tri" data-piece-rotation="2" aria-label="Drag L-triomino, orientation 3">
-                <span class="piece-preview tile-shape" data-rotation="2" aria-hidden="true"></span>
-              </button>
-              <button class="piece-tray" type="button" data-piece-kind="tri" data-piece-rotation="3" aria-label="Drag L-triomino, orientation 4">
-                <span class="piece-preview tile-shape" data-rotation="3" aria-hidden="true"></span>
-              </button>
+            <div class="guide">
+              <svg aria-hidden="true" viewBox="0 0 76 76">
+                <path d="M0 0H36V40H76V76H0Z" fill="currentColor"/>
+                <path d="M40 0H76V36H40Z" fill="#dcdad2"/>
+                <path d="M18 18V52Q18 58 24 58H58" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="18" cy="18" r="6" fill="white"/>
+                <path d="M51 50L59 58L51 66" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/>
+              </svg>
+              <div>
+                <h2>Draw an L</h2>
+                <p id="draw-guide">Drag through three squares, turning once. Lift to place. Tap a piece to remove it.</p>
+              </div>
             </div>
-            <div id="special-piece" class="special-piece">
-              <span>Use once</span>
-              <button id="special-piece-tray" class="piece-tray special-tray" type="button" data-piece-kind="domino" aria-label="Drag the one-use domino">
-                <span id="special-preview" class="piece-preview domino-shape" aria-hidden="true"></span>
-              </button>
-            </div>
+            <button type="button" id="special-piece" aria-pressed="false" hidden></button>
           </div>
           <div class="control-section progress-section">
-            <span class="label">Placed</span>
-            <div class="counter"><strong id="placed-count">0</strong><span> / </span><span id="total-count">21</span></div>
+            <div>
+              <span class="label">Placed</span>
+              <div class="counter" aria-live="polite"><strong id="placed-count">0</strong><span> / </span><span id="total-count">21</span></div>
+            </div>
+            <p id="missing-count" class="missing-count">Today stays visible</p>
           </div>
           <div class="actions">
             <button id="undo" type="button" disabled>Undo</button>
@@ -94,7 +83,6 @@
         </aside>
       </section>
     </main>
-    <div id="drag-piece" class="drag-piece tile-shape" aria-hidden="true"></div>
     <script src="app.js"></script>
   </body>
 </html>
