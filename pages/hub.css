@@ -17,6 +17,15 @@ body { margin:0; color:var(--ink); background:radial-gradient(circle at 80% 4%,r
 .game-card:focus-visible,.collection:focus-visible { outline:4px solid #1c66a7; outline-offset:4px; }
 @media (hover:hover) { .game-card:hover { transform:translateY(-4px); box-shadow:0 15px 34px rgba(30,19,20,.16); } }
 .pond { background:#103f46; }
+.bloom { grid-column:1/-1; background:radial-gradient(circle at 25% 0,#28604e,#082e31); }
+.bloom strong { color:#ffda5e; }
+@media (min-width:711px) {
+  .bloom { grid-template-columns:28% 72%; min-height:180px; }
+  .bloom .card-art svg { max-width:180px; }
+  .bloom .card-copy { display:grid; grid-template-columns:1fr auto; align-content:center; padding-right:5vw; }
+  .bloom .card-copy p { max-width:50ch; }
+  .bloom .card-copy strong { grid-area:1/2/4/3; margin:auto 0 auto 20px; padding:14px 20px; border:1px solid; border-radius:32px; }
+}
 .slide { background:#f3c2c8; color:#40214a; }
 .one-short { color:var(--ink); background:#f8f3e9; border:1px solid rgba(23,39,52,.15); }
 .square { color:var(--blue); background:#c9deef; }

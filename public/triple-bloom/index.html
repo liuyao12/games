@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#082e31">
+<title>Triple Bloom · Pocket Arcade</title>
+<meta name="description" content="Swipe a whole hexagonal garden in six directions. Join three matching tiles, start a chain reaction and grow a 2,187.">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <path id="back" d="M20 12H4m7-7-7 7 7 7"/>
+  <path id="undoIcon" d="M9 4 3 10l6 6M4 10h9q8 0 8 9"/>
+  <path id="refresh" d="M4 10a8.3 8.3 0 1 1 .6 6M4 4v6h6"/>
+  <path id="helpIcon" d="M7 8a5 5 0 1 1 7 4.6Q12 13.5 12 15m0 4.5v.1"/>
+  <path id="off" d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/>
+  <path id="on" d="M3 9h4l5-5v16l-5-5H3zM15.5 9q3 3 0 6m3-9q6 6 0 12"/>
+  <path id="star" d="M0-11Q1-1 9 0Q1 1 0 11Q-1 1-9 0Q-1-1 0-11"/>
+  <path id="petal" d="M0 0C-28-32 3-42 8-24Q12-12 0 0"/>
+  <g id="blossom">
+   <use href="#petal"/><use href="#petal" transform="rotate(60)"/><use href="#petal" transform="rotate(120)"/>
+   <use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(240)"/><use href="#petal" transform="rotate(300)"/>
+   <circle r="9" fill="#ffd771"/><circle r="5" fill="#b36327"/>
+  </g>
+  <linearGradient id="leaf" x2="0.5" y2="1"><stop stop-color="#438875"/><stop offset="1" stop-color="#0e544c"/></linearGradient>
+  <path id="blade" d="M0 0Q-11-34 24-58Q39-22 0 0"/>
+  <g id="sprig">
+   <use href="#blade" fill="url(#leaf)"/>
+   <path d="M0 0 20-49" fill="none" stroke="#c9ee96" opacity=".27" stroke-width="1.6"/>
+  </g>
+  <path id="hex" d="M-6-51Q0-54.5 6-51L41-31Q47-27.5 47-21V21Q47 27.5 41 31L6 51Q0 54.5-6 51L-41 31Q-47 27.5-47 21V-21Q-47-27.5-41-31Z"/>
+  <linearGradient id="light" x2=".12" y2="1">
+   <stop stop-color="#fffde6" stop-opacity=".36"/><stop offset=".42" stop-color="#fffce1" stop-opacity=".02"/>
+   <stop offset="1" stop-color="#9e3b0f" stop-opacity=".1"/>
+  </linearGradient>
+  <linearGradient id="well" x2="0.1" y2="1">
+   <stop stop-color="#103c3b"/><stop offset="1" stop-color="#1b5148"/>
+  </linearGradient>
+  <g id="slot">
+   <use href="#hex" y="3" fill="#49816c"/>
+   <use href="#hex" fill="#052325" stroke="#052325" stroke-width="2"/>
+   <use href="#hex" y="1" transform="scale(.978 .95)" fill="url(#well)"/>
+   <g opacity=".25" fill="#81bd98">
+    <path id="bud" d="M0-3Q-6-8 0-14Q6-8 0-3"/>
+    <use href="#bud" transform="rotate(60)"/><use href="#bud" transform="rotate(120)"/>
+    <use href="#bud" transform="rotate(180)"/><use href="#bud" transform="rotate(240)"/><use href="#bud" transform="rotate(300)"/>
+   </g>
+  </g>
+ </defs>
+</svg>
+<div id="garden" aria-hidden="true"></div>
+<main>
+ <header>
+  <a href="/games/" aria-label="Back to Pocket Arcade"><svg class="icon"><use href="#back"/></svg><span>Arcade</span></a>
+  <h1>Triple <em>Bloom</em></h1>
+  <nav aria-label="Game settings">
+   <button id="sound" aria-label="Sound" aria-pressed="false"><svg class="icon"><use href="#off"/></svg></button>
+   <button id="help" aria-label="How to play"><svg class="icon"><use href="#helpIcon"/></svg></button>
+  </nav>
+ </header>
+ <div id="guide">Swipe the whole board. <span>Three equal tiles merge when they touch.</span></div>
+ <section class="field" aria-label="Triple Bloom">
+  <div id="play">
+   <svg id="board" viewBox="-320 -280 640 560" role="group" aria-label="Hexagonal board. Swipe or use the six arrows.">
+    <g id="beds"></g>
+    <g id="pieces"></g>
+    <g id="arrows"></g>
+   </svg>
+  </div>
+  <div class="stat left"><div>Score</div><strong id="score">0</strong><span id="gain"></span></div>
+  <div class="stat right"><div>Best</div><strong id="best">0</strong></div>
+  <button class="tool left" id="undo"><svg class="icon"><use href="#undoIcon"/></svg>Undo</button>
+  <button class="tool right" id="new"><svg class="icon"><use href="#refresh"/></svg>New game</button>
+ </section>
+ <footer>
+  <div id="ladder" aria-label="Tile progression"></div>
+  <p id="target">Grow a 2,187 tile</p>
+ </footer>
+ <div id="announcement" aria-live="polite"></div>
+</main>
+<dialog id="modal" aria-labelledby="title">
+ <svg class="flower" viewBox="-38 -38 76 76" aria-hidden="true"><use href="#blossom"/></svg>
+ <h2 id="title"></h2><div id="copy"></div>
+ <div id="actions"></div>
+</dialog>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
