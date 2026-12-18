@@ -6,7 +6,7 @@ A small collection of tactile browser games for shared moments.
 
 ## Games
 
-- [Triple Bloom](https://liuyao12.github.io/games/triple-bloom/) — swipe in six directions to add connected tiles that share a common factor. New game also offers multiplication with equal tiles.
+- [Triple Bloom](https://liuyao12.github.io/games/triple-bloom/) — swipe in six directions to collide equal tiles and add their connected multiples. New game also offers multiplication with equal tiles.
 - [Pond Pals](https://liuyao12.github.io/games/pond-pals/) — guide two frogs along every path exactly once and finish together.
 - [Yin · Yang](https://liuyao12.github.io/games/yin-yang/) — two players choose the balls' opening positions and directions, then compete for territory one brick at a time.
 - [One Short](https://liuyao12.github.io/games/tiling-puzzle/) — an L-triomino calendar and free-board tiling puzzle.

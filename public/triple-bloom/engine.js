@@ -62,22 +62,6 @@ function slide(board,axis,frames) {
   if (shifts.length) frames.push({shifts,board:board.slice()});
 }
 
-function gcd(a,b) {
-  while (b) [a,b]=[b,a%b];
-  return a;
-}
-
-export function primeFactors(n) {
-  const factors=[];
-  for (let p=2;p*p<=n;p++) {
-    if(n%p) continue;
-    factors.push(p);
-    while(n%p===0)n/=p;
-  }
-  if(n>1)factors.push(n);
-  return factors;
-}
-
 function connected(board,to,claimed,matches) {
   const region = new Set([to]);
   for (const i of region) {
@@ -88,32 +72,18 @@ function connected(board,to,claimed,matches) {
   return [...region];
 }
 
-// Directional pairs are considered from the front of the swipe. All members
-// of a region must share one factor. Prefer the largest connected region,
-// breaking ties by smaller prime. Each tile belongs to just one group per wave.
+// Only equal tiles aligned with the swipe can start a merge. Use the original
+// pair's value throughout the flood fill. Front pairs claim overlaps first.
 function collapse(board,axis,frames,mode) {
   const groups = [];
   const claimed = new Set();
   for (const [to,behind] of axis.pairs) {
     const value = board[to];
-    if (!value || !board[behind] || claimed.has(to) || claimed.has(behind)) continue;
-    let region=[],factor;
-    if(mode==='multiply'){
-      if(board[behind]!==value)continue;
-      region=connected(board,to,claimed,n=>n===value);
-    } else {
-      for(const p of primeFactors(gcd(value,board[behind]))){
-        const candidate=connected(board,to,claimed,n=>n%p===0);
-        if(candidate.length>region.length){
-          region=candidate;
-          factor=p;
-        }
-      }
-    }
-    if(!region.length)continue;
+    if (!value || board[behind]!==value || claimed.has(to) || claimed.has(behind)) continue;
+    const region = connected(board,to,claimed,mode==='multiply' ? n=>n===value : n=>n%value===0);
     region.forEach(i=>claimed.add(i));
     const result = mode==='multiply' ? exact(BigInt(value)**BigInt(region.length)) : region.reduce((sum,i)=>sum+board[i],0);
-    groups.push({to,from:region.slice(1),value:result,factor});
+    groups.push({to,from:region.slice(1),value:result});
   }
   if (!groups.length) return false;
   for (const {to,from,value} of groups) {
@@ -145,9 +115,8 @@ export function opening(seed,mode='add') {
 }
 
 // A full board can still move if any direction has a matching pair.
-export function gameOver(board,mode='add') {
-  return !board.includes(0) && !board.some((n,i) => neighbors[i].some(j =>
-    mode==='multiply' ? board[j]===n : gcd(n,board[j])>1));
+export function gameOver(board) {
+  return !board.includes(0) && !board.some((n,i) => neighbors[i].some(j => board[j]===n));
 }
 
 export function swipe(state,dir) {
