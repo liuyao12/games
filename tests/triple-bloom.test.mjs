@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hexes, directions, nearestDirection, opening, settle, swipe, goals, gameOver } from '../public/triple-bloom/engine.js';
+import { hexes, directions, nearestDirection, opening, settle, swipe, gameOver } from '../public/triple-bloom/engine.js';
 
 const layout = tiles => {
   const board = hexes.map(() => 0);
@@ -35,16 +35,16 @@ test('unequal tiles never trigger a merge, even when one divides the other',()=>
   }
 });
 
-test('the original pair collects connected multiples, including around corners',()=>{
-  const board=layout([[1,0,3],[2,0,3],[2,-1,6],[2,-2,9],[1,1,4],[0,2,12]]);
+test('two twos leave larger neighboring multiples in place',()=>{
+  const board=layout([[1,0,2],[2,0,2],[2,-1,6],[2,-2,8],[1,1,48],[0,2,12]]);
   settle(board,0,[]);
-  assert.deepEqual(board,layout([[2,0,21],[1,1,4],[0,2,12]]));
+  assert.deepEqual(board,layout([[2,0,4],[2,-1,6],[2,-2,8],[1,1,48],[0,2,12]]));
 });
 
-test('a pair of sixes collects twelve but leaves smaller factors and partial matches',()=>{
-  const board=layout([[1,0,6],[2,0,6],[2,-1,12],[2,-2,9],[1,1,3]]);
+test('a larger tile breaks the connection between matching tiles',()=>{
+  const board=layout([[1,0,6],[2,0,6],[2,-1,12],[2,-2,6],[1,1,3]]);
   settle(board,0,[]);
-  assert.deepEqual(board,layout([[2,0,24],[2,-2,9],[1,1,3]]));
+  assert.deepEqual(board,layout([[2,0,12],[2,-1,12],[2,-2,6],[1,1,3]]));
 });
 
 test('multiplication still collects equal neighbors only',()=>{
@@ -72,7 +72,7 @@ test('large products and chained scores remain exact after saving and reloading'
   const saved=JSON.parse(JSON.stringify(next));
   assert.equal(saved.score,String(product+1n));
   assert.ok(saved.board.includes(String(product)));
-  assert.equal(saved.won,true);
+  assert.equal(gameOver(saved.board),false);
   const tile=String(product);
   saved.board=layout([[1,0,tile],[2,0,tile]]);
   const replay=swipe(saved,0).next;
@@ -84,7 +84,7 @@ test('only a collision along the swipe triggers a merge, in all six directions',
     const turn = ([q,r,n]) => [a*q-b*r,b*q+(a+b)*r,n];
     const pair=layout([[0,0,10],[2,0,10],[2,-1,30]].map(turn));
     settle(pair,dir,[]);
-    assert.deepEqual(pair,layout([turn([2,0,50])]));
+    assert.deepEqual(pair,layout([[2,0,20],[2,-1,30]].map(turn)));
     const sideways=layout([[0,-1,3],[0,0,3]].map(turn));
     settle(sideways,dir,[]);
     assert.deepEqual(sideways,layout([[2,-1,3],[2,0,3]].map(turn)));
@@ -124,13 +124,15 @@ test('a full board needs adjacent equals to keep playing',()=>{
   assert.ok(swipe({...opening(1),board},0));
 });
 
-test('meeting or exceeding the target wins, spawns once and replays identically',()=>{
-  for (const n of [goals.add/2,goals.add/2+3]) {
-    const state={...opening(1,'add'),board:layout([[1,0,n],[2,0,n]])};
+test('large merges keep play open, spawn once and replay identically',()=>{
+  for (const n of [60,96,1024]) {
+    const state={...opening(1,'add'),turn:100,board:layout([[1,0,n],[2,0,n]])};
     const result=swipe(state,0);
     assert.deepEqual(swipe(state,0),result);
     assert.equal(result.next.score,2*n);
-    assert.equal(result.next.won,true);
+    assert.equal(result.next.turn,101);
+    assert.equal(gameOver(result.next.board),false);
+    assert.ok(swipe(result.next,3));
     assert.equal(result.frames.filter(f=>f.spawn!==undefined).length,1);
   }
 });

@@ -1,7 +1,6 @@
 // Axial coordinates. Directions start at east and proceed clockwise.
 export const directions = [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
 export const radius = 2;
-export const goals = {add:120,multiply:1000000};
 
 // Store large products as decimal strings so matches, scores and saved games
 // stay exact even after a chain goes beyond JavaScript's safe integers.
@@ -62,27 +61,27 @@ function slide(board,axis,frames) {
   if (shifts.length) frames.push({shifts,board:board.slice()});
 }
 
-function connected(board,to,claimed,matches) {
+function connected(board,to) {
   const region = new Set([to]);
   for (const i of region) {
     for (const j of neighbors[i]) {
-      if (board[j] && !claimed.has(j) && matches(board[j])) region.add(j);
+      if (board[j] === board[to]) region.add(j);
     }
   }
   return [...region];
 }
 
-// Only equal tiles aligned with the swipe can start a merge. Use the original
-// pair's value throughout the flood fill. Front pairs claim overlaps first.
+// An aligned pair triggers its entire equal-valued region. Compute all
+// regions before updating the board so new sums only join the next wave.
 function collapse(board,axis,frames,mode) {
   const groups = [];
   const claimed = new Set();
   for (const [to,behind] of axis.pairs) {
     const value = board[to];
-    if (!value || board[behind]!==value || claimed.has(to) || claimed.has(behind)) continue;
-    const region = connected(board,to,claimed,mode==='multiply' ? n=>n===value : n=>n%value===0);
+    if (!value || board[behind]!==value || claimed.has(to)) continue;
+    const region = connected(board,to);
     region.forEach(i=>claimed.add(i));
-    const result = mode==='multiply' ? exact(BigInt(value)**BigInt(region.length)) : region.reduce((sum,i)=>sum+board[i],0);
+    const result = mode==='multiply' ? exact(BigInt(value)**BigInt(region.length)) : value*region.length;
     groups.push({to,from:region.slice(1),value:result});
   }
   if (!groups.length) return false;
@@ -111,7 +110,7 @@ export function opening(seed,mode='add') {
   for (const [q,r,n] of [[0,-2,3],[1,-1,2],[-2,0,2],[0,0,2],[0,1,3],[-2,2,2]]) {
     board[indexAt(q,r)] = n;
   }
-  return {board,seed,mode,score:0,turn:0,won:false};
+  return {board,seed,mode,score:0,turn:0};
 }
 
 // A full board can still move if any direction has a matching pair.
@@ -134,7 +133,6 @@ export function swipe(state,dir) {
   for (const {groups} of frames) {
     if (groups) for (const {value} of groups) {
       next.score = exact(BigInt(next.score)+BigInt(value));
-      if (value >= goals[state.mode]) next.won = true;
     }
   }
   return {next,frames};
