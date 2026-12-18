@@ -1,10 +1,11 @@
-import {hexes, directions, nearestDirection, opening, swipe, goals, gameOver} from './engine.js';
+import {hexes, directions, nearestDirection, opening, swipe, goals, gameOver, primeFactors} from './engine.js';
 
 const $ = id => document.getElementById(id);
 const colors = ['#ffeab3','#ffc34b','#ff8864','#90dfa9','#86d4e9','#c8abfc','#ff94bd','#f3fa80'];
 const inks = ['#67432a','#64401b','#67261e','#12483a','#193e53','#46246a','#6c1a44','#464417'];
-const milestones = {add:[1,2,3,6,12,24,goals.add],multiply:[2,3,9,64,256,4096,goals.multiply]};
-const tones = new Map([[1,0],[2,3],[3,1],[4,5],[6,2],[8,7],[9,6],[12,4],[16,0],[18,5],[24,6],[27,4],[32,2],[48,7],[64,5],[81,3],[256,2],[4096,4],[goals.multiply,7]]);
+const milestones = {add:[2,3,6,10,25,50,goals.add],multiply:[2,3,9,64,256,4096,goals.multiply]};
+const par=45;
+const tones = new Map([[2,3],[3,1],[4,5],[8,7],[9,6],[16,0],[27,4],[32,2],[64,5],[81,3],[256,2],[4096,4],[goals.multiply,7]]);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const names = ['right','down right','down left','left','up left','up right'];
 const coord = i => [hexes[i].x*100,hexes[i].y*100];
@@ -56,7 +57,10 @@ function garden(){
 }
 
 function tile(value,small=false){
-  const tone=tones.get(value) ?? Number(BigInt(value)%7n);
+  const adding=state.mode==='add';
+  const tone=adding ? (value%6===0 ? 2 : value%2===0 ? 3 : value%3===0 ? 1 : 5) :
+    tones.get(value) ?? Number(BigInt(value)%7n);
+  const hint=adding && !small && value>3 ? primeFactors(value).join(', ') : '';
   const label=value>=1000000 ? compact(value) : String(value);
   const digits=label.length;
   const size=(small?[0,56,53,42,34]:[0,46,43,36,30])[digits] || 129/digits;
@@ -65,8 +69,9 @@ function tile(value,small=false){
     <use href="#hex" y="-2" fill="url(#light)" stroke="#fffeed" stroke-opacity=".5" stroke-width="1.5"/>
     ${small?'':`<g fill="${inks[tone]}" opacity=".39">
       <use href="#star" transform="translate(0 -36) scale(.54)"/>
-      <path d="M-13 30Q-5 28 0 36Q-9 37-13 30M13 30Q5 28 0 36Q9 37 13 30"/>
+      ${hint?'':'<path d="M-13 30Q-5 28 0 36Q-9 37-13 30M13 30Q5 28 0 36Q9 37 13 30"/>'}
     </g>`}
+    ${hint?`<text y="35" font-size="${Math.min(15,92/hint.length)}" text-anchor="middle" fill="${inks[tone]}">${hint}</text>`:''}
     <text x="0" y="${size*.345-2}" font-size="${size}" fill="${inks[tone]}" text-anchor="middle">${label}</text>`;
 }
 
@@ -110,11 +115,13 @@ function status(){
   $('score').title=total(state.score);
   $('best').title=total(best[state.mode]);
   const highest=biggest(), goal=goals[state.mode];
-  $('rule').textContent=state.mode==='multiply' ? 'When two equal tiles collide, multiply the whole matching group.' : 'When two equal tiles collide, add up the whole matching group.';
+  $('rule').textContent=state.mode==='multiply' ? 'When two equal tiles collide, multiply the whole matching group.' : 'Tiles that collide and share a factor greater than 1 add up.';
   $('ladder').innerHTML=milestones[state.mode].map(value=>
     `<svg viewBox="-52 -57 104 116" class="tile" role="img" aria-label="${value}" opacity="${value<=highest?1:.62}">${tile(value,true)}</svg>`
   ).join('<i></i>');
-  $('target').textContent=highest>=goal ? 'Biggest tile · '+total(highest) : 'Aim for '+total(goal)+' or more';
+  const aim=state.mode==='add' ? (state.turn<par ? 'Reach '+goal+' in '+par+' swipes' : 'Reach '+goal) : 'Aim for '+total(goal)+' or more';
+  const progress=state.mode==='add' ? ' · Swipes '+total(state.turn) : '';
+  $('target').textContent=(highest>=goal ? 'Biggest tile · '+total(highest) : aim)+progress;
   $('sound').setAttribute('aria-pressed',String(sound));
   $('sound').innerHTML=`<svg class="icon"><use href="#${sound?'on':'off'}"/></svg>`;
 }
@@ -243,7 +250,7 @@ function checkEnd(){
   if(pendingWin){
     modal('In full bloom!',`<p>Your biggest tile is ${total(biggest())} after ${state.turn} swipes. How high can you go?</p>`,
       [['Keep growing',()=>{pendingWin=false;save();checkEnd()}],['New game',restart]],true);
-  } else if(gameOver(state.board)){
+  } else if(gameOver(state.board,state.mode)){
     modal('Garden full',`<p>You scored ${total(state.score)}. Your biggest tile was ${total(biggest())}.</p>`,
       [['Undo',undo],['New game',restart]],true);
   }
@@ -252,8 +259,8 @@ function checkEnd(){
 $('undo').onclick=undo;
 $('new').onclick=()=>{
   if(busy)return;
-  modal('New game','<p>Multiply with twos and threes or add with ones and threes. Starting a game clears the board. Each mode keeps its own best score.</p>',
-    [['Multiply',()=>restart('multiply')],['Add',()=>restart('add')],['Keep playing']]);
+  modal('New game','<p>Add tiles that share a factor or multiply equal tiles. Both games start with twos and threes. Starting over clears this board and keeps your best scores.</p>',
+    [['Add',()=>restart('add')],['Multiply',()=>restart('multiply')],['Keep playing']]);
 };
 $('sound').onclick=()=>{sound=!sound;tone(523);save();status()};
 $('help').onclick=()=>{
@@ -261,9 +268,11 @@ $('help').onclick=()=>{
   const multiply=state.mode==='multiply';
   modal('How to play',`<ol>
     <li>Swipe in any of six directions. Every tile slides until it meets another tile or the edge.</li>
-    <li>Swipe one tile into another with the same number. If they touch sideways, swipe along the line between them to merge them.</li>
-    <li>${multiply?'Multiply':'Add'} all matching tiles connected to that pair by shared edges. Four connected threes make <b>${multiply?'81':'12'}</b>, even around a corner.</li>
-    <li>Tiles slide again and can start a chain reaction. Then a new ${multiply?'2':'1'} or 3 appears. Grow a tile worth <b>${total(goals[state.mode])} or more</b> to win.</li>
+    ${multiply ? `<li>Swipe one tile into another with the same number. Multiply all matching tiles connected to that pair by shared edges.</li>
+    <li>Four connected threes make <b>81</b>, even around a corner.</li>` :
+    `<li>Collide two tiles that share a factor greater than 1. The small numbers on larger tiles show their prime factors.</li>
+    <li>Add the whole connected group with that factor. A 6, a 9 and a 12 share 3 and make <b>27</b>. If several factors work, the largest group wins. Ties use the smallest factor.</li>`}
+    <li>Tiles slide again and can start a chain reaction. Then a new 2 or 3 appears. Grow a tile worth <b>${total(goals[state.mode])} or more</b> to win.${multiply?'':' Try for '+par+' swipes or fewer. You can take as many as you need.'}</li>
   </ol><p>You can also tap the six arrows or use the keys <b>Q W</b>, <b>A D</b> and <b>Z X</b>.</p>`,[['Got it']]);
 };
 

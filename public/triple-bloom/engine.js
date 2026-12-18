@@ -1,7 +1,7 @@
 // Axial coordinates. Directions start at east and proceed clockwise.
 export const directions = [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
 export const radius = 2;
-export const goals = {add:48,multiply:1000000};
+export const goals = {add:120,multiply:1000000};
 
 // Store large products as decimal strings so matches, scores and saved games
 // stay exact even after a chain goes beyond JavaScript's safe integers.
@@ -62,26 +62,58 @@ function slide(board,axis,frames) {
   if (shifts.length) frames.push({shifts,board:board.slice()});
 }
 
-// A pair in the direction of travel starts the merge. Once triggered,
-// the entire edge-connected region joins, including side branches.
-// Resolve against one snapshot so a tile can participate only once per wave.
+function gcd(a,b) {
+  while (b) [a,b]=[b,a%b];
+  return a;
+}
+
+export function primeFactors(n) {
+  const factors=[];
+  for (let p=2;p*p<=n;p++) {
+    if(n%p) continue;
+    factors.push(p);
+    while(n%p===0)n/=p;
+  }
+  if(n>1)factors.push(n);
+  return factors;
+}
+
+function connected(board,to,claimed,matches) {
+  const region = new Set([to]);
+  for (const i of region) {
+    for (const j of neighbors[i]) {
+      if (board[j] && !claimed.has(j) && matches(board[j])) region.add(j);
+    }
+  }
+  return [...region];
+}
+
+// Directional pairs are considered from the front of the swipe. All members
+// of a region must share one factor. Prefer the largest connected region,
+// breaking ties by smaller prime. Each tile belongs to just one group per wave.
 function collapse(board,axis,frames,mode) {
   const groups = [];
   const claimed = new Set();
   for (const [to,behind] of axis.pairs) {
     const value = board[to];
-    if (!value || claimed.has(to) || board[behind] !== value) continue;
-    const region = [to];
-    claimed.add(to);
-    for (const i of region) {
-      for (const j of neighbors[i]) {
-        if (board[j] !== value || claimed.has(j)) continue;
-        claimed.add(j);
-        region.push(j);
+    if (!value || !board[behind] || claimed.has(to) || claimed.has(behind)) continue;
+    let region=[],factor;
+    if(mode==='multiply'){
+      if(board[behind]!==value)continue;
+      region=connected(board,to,claimed,n=>n===value);
+    } else {
+      for(const p of primeFactors(gcd(value,board[behind]))){
+        const candidate=connected(board,to,claimed,n=>n%p===0);
+        if(candidate.length>region.length){
+          region=candidate;
+          factor=p;
+        }
       }
     }
-    const result = mode==='multiply' ? exact(BigInt(value)**BigInt(region.length)) : value*region.length;
-    groups.push({to,from:region.slice(1),value:result});
+    if(!region.length)continue;
+    region.forEach(i=>claimed.add(i));
+    const result = mode==='multiply' ? exact(BigInt(value)**BigInt(region.length)) : region.reduce((sum,i)=>sum+board[i],0);
+    groups.push({to,from:region.slice(1),value:result,factor});
   }
   if (!groups.length) return false;
   for (const {to,from,value} of groups) {
@@ -104,18 +136,18 @@ function random(state) {
   state.seed = (Math.imul(state.seed,1664525) + 1013904223) >>> 0;
   return state.seed / 4294967296;
 }
-export function opening(seed,mode='multiply') {
+export function opening(seed,mode='add') {
   const board = hexes.map(() => 0);
-  const low=mode==='multiply'?2:1;
-  for (const [q,r,n] of [[0,-2,3],[1,-1,low],[-2,0,low],[0,0,low],[0,1,3],[-2,2,low]]) {
+  for (const [q,r,n] of [[0,-2,3],[1,-1,2],[-2,0,2],[0,0,2],[0,1,3],[-2,2,2]]) {
     board[indexAt(q,r)] = n;
   }
   return {board,seed,mode,score:0,turn:0,won:false};
 }
 
 // A full board can still move if any direction has a matching pair.
-export function gameOver(board) {
-  return !board.includes(0) && !board.some((n,i) => neighbors[i].some(j => board[j] === n));
+export function gameOver(board,mode='add') {
+  return !board.includes(0) && !board.some((n,i) => neighbors[i].some(j =>
+    mode==='multiply' ? board[j]===n : gcd(n,board[j])>1));
 }
 
 export function swipe(state,dir) {
@@ -127,7 +159,7 @@ export function swipe(state,dir) {
   const free = axes[dir].front.filter(i => !board[i]);
   const spawn = free[Math.floor(random(next)*free.length)];
   const roll=random(next);
-  board[spawn] = roll>=0.8 ? 3 : (state.mode==='multiply'?2:1);
+  board[spawn] = roll<(state.mode==='multiply'?0.8:0.5) ? 2 : 3;
   frames.push({spawn,board:board.slice()});
   // A new tile waits for the next swipe, even if it lands beside a match.
   for (const {groups} of frames) {
