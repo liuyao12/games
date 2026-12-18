@@ -80,13 +80,13 @@ type Game = {
 const games: Game[] = [
   {
     name: "Triple Bloom", id: "bloom", href: "/games/triple-bloom/", mode: "One player",
-    description: "Swipe the whole garden in six directions. Join three equal tiles to grow a bigger number. Can you reach 2,187?",
+    description: "Swipe in six directions. Collide equal tiles to multiply the whole matching group. Can you reach a million?",
     action: "Play now",
     art: <svg viewBox="0 0 210 176">
-      {[[105,45,3,"#ffeab3"],[62,118,9,"#ffc34b"],[148,118,27,"#ff8864"]].map(([x,y,value,color]) => (
-        <g key={value} transform={`translate(${x} ${y})`}>
-          <path d="M0-42 37-21V21L0 42-37 21V-21Z" stroke={String(color)} strokeWidth="4" strokeLinejoin="round" fill={String(color)} />
-          <text y="12" textAnchor="middle" fontFamily="ui-rounded, system-ui" fontWeight="900" fontSize="35" fill="#532b19">{value}</text>
+      {[[105,45],[62,118],[148,118]].map(([x,y]) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
+          <path d="M0-42 37-21V21L0 42-37 21V-21Z" stroke="#ffc34b" strokeWidth="4" strokeLinejoin="round" fill="#ffc34b" />
+          <text y="12" textAnchor="middle" fontFamily="ui-rounded, system-ui" fontWeight="900" fontSize="35" fill="#532b19">3</text>
         </g>
       ))}
       <path fill="#fff0c9" d="M34 14Q35 37 54 38Q35 39 34 62Q33 39 14 38Q33 37 34 14M172 5Q173 21 187 22Q173 23 172 39Q171 23 157 22Q171 21 172 5"/>

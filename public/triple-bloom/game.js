@@ -1,14 +1,23 @@
-import {hexes, directions, nearestDirection, opening, swipe, goal} from './engine.js';
+import {hexes, directions, nearestDirection, opening, swipe, goals, gameOver} from './engine.js';
 
 const $ = id => document.getElementById(id);
-const colors = ['#ffeab3','#ffc34b','#ff8864','#90dfa9','#86d4e9','#c8abfc','#ff94bd'];
-const inks = ['#67432a','#64401b','#67261e','#12483a','#193e53','#46246a','#6c1a44'];
-const values = colors.map((_,i) => 3**(i+1));
+const colors = ['#ffeab3','#ffc34b','#ff8864','#90dfa9','#86d4e9','#c8abfc','#ff94bd','#f3fa80'];
+const inks = ['#67432a','#64401b','#67261e','#12483a','#193e53','#46246a','#6c1a44','#464417'];
+const milestones = {add:[1,2,3,6,12,24,goals.add],multiply:[2,3,9,64,256,4096,goals.multiply]};
+const tones = new Map([[1,0],[2,3],[3,1],[4,5],[6,2],[8,7],[9,6],[12,4],[16,0],[18,5],[24,6],[27,4],[32,2],[48,7],[64,5],[81,3],[256,2],[4096,4],[goals.multiply,7]]);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const names = ['right','down right','down left','left','up left','up right'];
 const coord = i => [hexes[i].x*100,hexes[i].y*100];
 const position = i => 'translate('+coord(i).join(' ')+')';
-const total = n => n.toLocaleString('en-US');
+const total = n => BigInt(n).toLocaleString('en-US');
+const short = new Intl.NumberFormat('en-US',{notation:'compact',maximumSignificantDigits:3});
+function compact(n){
+  const digits=String(n);
+  if(digits.length>15)return digits[0]+'.'+digits[1]+'e'+(digits.length-1);
+  return short.format(n);
+}
+const points = n => n>=100000 ? compact(n) : total(n);
+const biggest = () => state.board.reduce((a,b)=>BigInt(a)>BigInt(b)?a:b);
 
 function garden(){
   const {width:w,height:h} = $('garden').getBoundingClientRect();
@@ -47,9 +56,10 @@ function garden(){
 }
 
 function tile(value,small=false){
-  const k=values.indexOf(value), tone=k<0?6:k;
-  const digits=String(value).length;
-  const size=(small?[0,56,53,42,34]:[0,46,43,36,30])[digits] || 100/digits;
+  const tone=tones.get(value) ?? Number(BigInt(value)%7n);
+  const label=value>=1000000 ? compact(value) : String(value);
+  const digits=label.length;
+  const size=(small?[0,56,53,42,34]:[0,46,43,36,30])[digits] || 129/digits;
   return `<use href="#hex" y="3" fill="${inks[tone]}"/>
     <use href="#hex" y="-2" fill="${colors[tone]}"/>
     <use href="#hex" y="-2" fill="url(#light)" stroke="#fffeed" stroke-opacity=".5" stroke-width="1.5"/>
@@ -57,7 +67,7 @@ function tile(value,small=false){
       <use href="#star" transform="translate(0 -36) scale(.54)"/>
       <path d="M-13 30Q-5 28 0 36Q-9 37-13 30M13 30Q5 28 0 36Q9 37 13 30"/>
     </g>`}
-    <text x="0" y="${size*.345-2}" font-size="${size}" fill="${inks[tone]}" text-anchor="middle">${value}</text>`;
+    <text x="0" y="${size*.345-2}" font-size="${size}" fill="${inks[tone]}" text-anchor="middle">${label}</text>`;
 }
 
 $('beds').innerHTML=hexes.map((_,i)=>`<use href="#hex" transform="${position(i)} scale(1.16)" fill="#062c2c"/>`).join('')+
@@ -67,12 +77,23 @@ $('arrows').innerHTML=directions.map((_,d)=>`<g class="direction" data-dir="${d}
 </g>`).join('');
 const arrows = Array.from($('arrows').children);
 const key='pocket-arcade-triple-bloom-v1';
-const fresh=()=>opening(crypto.getRandomValues(new Uint32Array(1))[0]);
-let state=fresh(),history=[],best=0,sound=false,pendingWin=false;
+const fresh=mode=>opening(crypto.getRandomValues(new Uint32Array(1))[0],mode);
+let state=fresh(),history=[],best={add:0,multiply:0},sound=false,pendingWin=false;
 try {
   const saved=JSON.parse(localStorage.getItem(key));
   if(saved && saved.state.board.length===hexes.length){
-    ({state,history,best,sound,pendingWin}=saved);
+    sound=saved.sound;
+    if(saved.state.mode) {
+      ({state,history,best,pendingWin}=saved);
+    } else {
+      best.add=saved.best;
+      if(saved.state.turn>0){
+        // Existing games used addition. Preserve their boards and undo history.
+        const upgrade=s=>({...s,mode:'add',won:Math.max(...s.board)>=goals.add});
+        state=upgrade(saved.state);
+        history=saved.history.map(upgrade);
+      }
+    }
   }
 } catch { /* Play without storage in private browsing. */ }
 function save(){
@@ -84,13 +105,16 @@ function draw(board){
 }
 function status(){
   $('undo').disabled=history.length===0;
-  $('score').textContent=total(state.score);
-  $('best').textContent=total(best);
-  const highest=Math.max(...state.board);
-  $('ladder').innerHTML=values.map(value=>
+  $('score').textContent=points(state.score);
+  $('best').textContent=points(best[state.mode]);
+  $('score').title=total(state.score);
+  $('best').title=total(best[state.mode]);
+  const highest=biggest(), goal=goals[state.mode];
+  $('rule').textContent=state.mode==='multiply' ? 'When two equal tiles collide, multiply the whole matching group.' : 'When two equal tiles collide, add up the whole matching group.';
+  $('ladder').innerHTML=milestones[state.mode].map(value=>
     `<svg viewBox="-52 -57 104 116" class="tile" role="img" aria-label="${value}" opacity="${value<=highest?1:.62}">${tile(value,true)}</svg>`
   ).join('<i></i>');
-  $('target').textContent=state.won?'Goal reached · Keep growing':'Grow a '+total(goal)+' tile';
+  $('target').textContent=highest>=goal ? 'Biggest tile · '+total(highest) : 'Aim for '+total(goal)+' or more';
   $('sound').setAttribute('aria-pressed',String(sound));
   $('sound').innerHTML=`<svg class="icon"><use href="#${sound?'on':'off'}"/></svg>`;
 }
@@ -112,17 +136,17 @@ function tone(note){
 
 function animate(el,frames,ms){
   if(!el || reduced.matches || !el.animate)return Promise.resolve();
-  return el.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.76,.34,1)',fill:'both'}).finished.catch(()=>{});
+  return el.animate(frames,{duration:ms,easing:'cubic-bezier(.25,.42,.32,1)',fill:'both'}).finished.catch(()=>{});
 }
 function travel(from,to,merge){
   const [x,y]=coord(from),[u,v]=coord(to);
   return animate($('t'+from),[
-    {transform:'translate(0,0) scale(1)',opacity:1},
+    {transform:'translate(0,0) scale(1)',opacity:1,offset:merge ? .20 : 0},
     {transform:`translate(${u-x}px,${v-y}px) scale(${merge ? .6 : 1})`,opacity:merge ? .12 : 1}
-  ],merge?135:145);
+  ],merge ? 210 : 230);
 }
 function pop(i){
-  return animate($('t'+i),[{transform:'scale(.74)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],130);
+  return animate($('t'+i),[{transform:'scale(.74)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],160);
 }
 
 async function playFrames(frames){
@@ -158,22 +182,22 @@ async function move(dir){
   }
   busy=true;
   tone(245);
-  const gained=result.next.score-state.score;
+  const gained=BigInt(result.next.score)-BigInt(state.score);
   history.push(state);
   if(history.length>100)history.shift();
   pendingWin=!state.won && result.next.won;
   state=result.next;
-  best=Math.max(state.score,best);
+  if(BigInt(state.score)>BigInt(best[state.mode]))best[state.mode]=state.score;
   save();
   await playFrames(result.frames);
   status();
   if(gained && !reduced.matches){
     const label=$('gain');
-    label.textContent='+'+total(gained);
+    label.textContent='+'+points(gained);
     label.getAnimations().forEach(a=>a.cancel());
     animate(label,[{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-18px)'}],800);
   }
-  $('announcement').textContent=`Turn ${state.turn}. Score ${state.score}. Highest tile ${Math.max(...state.board)}.`;
+  $('announcement').textContent=`Turn ${state.turn}. Score ${state.score}. Highest tile ${biggest()}.`;
   busy=false;
   checkEnd();
   const next=queued;
@@ -195,8 +219,8 @@ function undo(){
   state=history.pop();
   restore();
 }
-function restart(){
-  state=fresh();history=[];
+function restart(mode=state.mode){
+  state=fresh(mode);history=[];
   restore();
 }
 function modal(title,copy,buttons,preventCancel=false){
@@ -217,10 +241,10 @@ function modal(title,copy,buttons,preventCancel=false){
 }
 function checkEnd(){
   if(pendingWin){
-    modal('In full bloom!',`<p>You grew a ${total(goal)} in ${state.turn} swipes. How high can you go?</p>`,
+    modal('In full bloom!',`<p>Your biggest tile is ${total(biggest())} after ${state.turn} swipes. How high can you go?</p>`,
       [['Keep growing',()=>{pendingWin=false;save();checkEnd()}],['New game',restart]],true);
-  } else if(!state.board.includes(0)){
-    modal('Garden full',`<p>You scored ${total(state.score)}. Your biggest tile was ${total(Math.max(...state.board))}.</p>`,
+  } else if(gameOver(state.board)){
+    modal('Garden full',`<p>You scored ${total(state.score)}. Your biggest tile was ${total(biggest())}.</p>`,
       [['Undo',undo],['New game',restart]],true);
   }
 }
@@ -228,17 +252,18 @@ function checkEnd(){
 $('undo').onclick=undo;
 $('new').onclick=()=>{
   if(busy)return;
-  modal('Start over?','<p>Clear this board and start a fresh game? Your best score will stay.</p>',
-    [['New game',restart],['Keep playing']]);
+  modal('New game','<p>Multiply with twos and threes or add with ones and threes. Starting a game clears the board. Each mode keeps its own best score.</p>',
+    [['Multiply',()=>restart('multiply')],['Add',()=>restart('add')],['Keep playing']]);
 };
 $('sound').onclick=()=>{sound=!sound;tone(523);save();status()};
 $('help').onclick=()=>{
   if(busy)return;
+  const multiply=state.mode==='multiply';
   modal('How to play',`<ol>
     <li>Swipe in any of six directions. Every tile slides until it meets another tile or the edge.</li>
-    <li>Three equal tiles joined by edges merge into their sum. Lines, bends and triangles all count.</li>
-    <li>The tiles closest to the swipe edge merge first. The sum stays at the front. Tiles slide again and can start a chain reaction.</li>
-    <li>Each move adds one tile. Grow a <b>2,187</b> before the garden fills up.</li>
+    <li>Swipe one tile into another with the same number. If they touch sideways, swipe along the line between them to merge them.</li>
+    <li>${multiply?'Multiply':'Add'} all matching tiles connected to that pair by shared edges. Four connected threes make <b>${multiply?'81':'12'}</b>, even around a corner.</li>
+    <li>Tiles slide again and can start a chain reaction. Then a new ${multiply?'2':'1'} or 3 appears. Grow a tile worth <b>${total(goals[state.mode])} or more</b> to win.</li>
   </ol><p>You can also tap the six arrows or use the keys <b>Q W</b>, <b>A D</b> and <b>Z X</b>.</p>`,[['Got it']]);
 };
 

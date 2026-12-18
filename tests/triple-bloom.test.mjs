@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hexes, directions, nearestDirection, opening, settle, swipe, goal } from '../public/triple-bloom/engine.js';
+import { hexes, directions, nearestDirection, opening, settle, swipe, goals, gameOver } from '../public/triple-bloom/engine.js';
 
 const layout = tiles => {
   const board = hexes.map(() => 0);
@@ -21,60 +21,104 @@ test('one gesture slides all five lanes to the rim, in each of six directions',(
   }
 });
 
-test('lines, bends and triangles of three merge toward the leading edge',()=>{
-  for (const tiles of [
-    [[0,0,3],[1,0,3],[2,0,3]],
-    [[2,-1,3],[2,0,3],[1,1,3]],
-    [[1,0,3],[2,0,3],[1,1,3]]
-  ]) {
-    const board=layout(tiles);
-    settle(board,0,[]);
-    assert.deepEqual(board,layout([[2,0,9]]));
+test('addition games use ones and threes and demonstrate a group merge on the first right swipe',()=>{
+  const start=opening(1,'add');
+  assert.deepEqual(new Set(start.board),new Set([0,1,3]));
+  const first=swipe(start,0).frames.find(f=>f.groups);
+  assert.equal(first.groups[0].value,3);
+});
+
+test('multiplication starts with twos and threes and includes side branches in the product',()=>{
+  const start=opening(1);
+  assert.deepEqual(new Set(start.board),new Set([0,2,3]));
+  assert.equal(swipe(start,0).next.score,8);
+  const board=layout([[1,0,3],[2,0,3],[2,-1,3],[2,-2,3],[0,2,3]]);
+  const {next,frames}=swipe({...start,board},0);
+  assert.equal(next.score,81);
+  assert.deepEqual(frames[0].board,layout([[2,0,81],[0,2,3]]));
+  assert.ok([2,3].includes(next.board[frames.at(-1).spawn]));
+});
+
+test('large products and chained scores remain exact after saving and reloading',()=>{
+  const n=3**10;
+  const board=layout([[-1,0,n],[0,0,n],[1,0,n],[2,0,n]]);
+  const {next}=swipe({...opening(1),board,score:1},0);
+  const product=3n**40n;
+  const saved=JSON.parse(JSON.stringify(next));
+  assert.equal(saved.score,String(product+1n));
+  assert.ok(saved.board.includes(String(product)));
+  assert.equal(saved.won,true);
+  const tile=String(product);
+  saved.board=layout([[1,0,tile],[2,0,tile]]);
+  const replay=swipe(saved,0).next;
+  assert.equal(replay.score,String(product**2n+product+1n));
+});
+
+test('only a collision along the swipe triggers a merge, in all six directions',()=>{
+  for (const [dir,[a,b]] of directions.entries()) {
+    const turn = ([q,r,n]) => [a*q-b*r,b*q+(a+b)*r,n];
+    const pair=layout([[0,0,1],[2,0,1]].map(turn));
+    settle(pair,dir,[]);
+    assert.deepEqual(pair,layout([turn([2,0,2])]));
+    const sideways=layout([[0,-1,3],[0,0,3]].map(turn));
+    settle(sideways,dir,[]);
+    assert.deepEqual(sideways,layout([[2,-1,3],[2,0,3]].map(turn)));
+    assert.equal(swipe({...opening(1),board:sideways},dir),null);
   }
-  const pair = layout([[1,0,3],[2,0,3]]);
-  settle(pair,0,[]);
-  assert.equal(pair.filter(Boolean).length,2);
 });
 
-test('overlapping triples consume only three tiles and chain reactions preserve the sum',()=>{
-  const board=layout([[-1,0,3],[0,0,3],[1,0,3],[2,0,3]]);
+test('a collision collects the entire connected region around corners, leaving isolated matches alone',()=>{
+  const board=layout([[1,0,3],[2,0,3],[2,-1,3],[2,-2,3],[0,2,3]]);
   settle(board,0,[]);
-  assert.deepEqual(board,layout([[1,0,3],[2,0,9]]));
-  const chain=layout([[-2,0,9],[-1,0,9],[0,0,3],[1,0,3],[2,0,3]]);
+  assert.deepEqual(board,layout([[2,0,12],[0,2,3]]));
+});
+
+test('overlapping pairs count each tile once and separate groups merge simultaneously',()=>{
+  const board=layout([[2,-1,3],[2,0,3],[1,-1,3],[1,0,3],[-1,2,3],[0,2,3]]);
   const frames=[];
-  settle(chain,0,frames);
-  assert.equal(frames.filter(f=>f.groups).length,2);
-  assert.deepEqual(chain,layout([[2,0,27]]));
+  settle(board,0,frames);
+  assert.equal(frames.length,1);
+  assert.equal(frames[0].groups.length,2);
+  assert.deepEqual(board,layout([[2,0,12],[0,2,6]]));
 });
 
-test('a winning move awards points, spawns once and replays identically',()=>{
-  const state={...opening(1),board:layout([[0,0,729],[1,0,729],[2,0,729]])};
-  const result=swipe(state,0);
-  assert.deepEqual(swipe(state,0),result);
-  assert.equal(result.next.score,goal);
-  assert.equal(result.next.won,true);
-  assert.equal(result.frames.filter(f=>f.spawn!==undefined).length,1);
+test('a new sum can start a chain and score both waves',()=>{
+  const board=layout([[0,0,2],[1,0,1],[2,0,1]]);
+  const {frames,next}=swipe({...opening(1,'add'),board},0);
+  assert.deepEqual(frames.filter(f=>f.groups).map(f=>f.groups[0].value),[2,4]);
+  assert.equal(next.score,6);
 });
 
-test('every turn ends with no touching triple, including after a spawn',()=>{
-  let state=opening(5432);
+test('a full board still allows a swipe along an adjacent equal pair',()=>{
+  const board=hexes.map((_,i)=>i+1);
+  assert.equal(gameOver(board),true);
+  board[0]=board[1];
+  assert.equal(gameOver(board),false);
+  assert.ok(swipe({...opening(1),board},0));
+});
+
+test('meeting or exceeding the target wins, spawns once and replays identically',()=>{
+  for (const n of [goals.add/2,goals.add/2+3]) {
+    const state={...opening(1,'add'),board:layout([[1,0,n],[2,0,n]])};
+    const result=swipe(state,0);
+    assert.deepEqual(swipe(state,0),result);
+    assert.equal(result.next.score,2*n);
+    assert.equal(result.next.won,true);
+    assert.equal(result.frames.filter(f=>f.spawn!==undefined).length,1);
+  }
+});
+
+test('each turn preserves the sum and ends with a single new one or three',()=>{
+  let state=opening(5432,'add');
   for (let i=0;i<1500;i++) {
+    if (gameOver(state.board)) state=opening(i,'add');
     const dir=(i*7+Math.floor(i/13))%6;
     const result=swipe(state,dir);
-    if (!result) {
-      if (!state.board.includes(0)) state=opening(i);
-      continue;
-    }
-    const spawn=result.frames.find(f=>f.spawn!==undefined);
+    if (!result) continue;
+    const spawn=result.frames.at(-1);
     const tile=spawn.board[spawn.spawn];
-    assert.ok([3,9,27,81].includes(tile));
+    assert.ok([1,3].includes(tile));
     assert.equal(mass(result.next.board),mass(state.board)+tile);
     state=result.next;
-    for (const [j,at] of hexes.entries()) {
-      if (!state.board[j]) continue;
-      const same = hexes.filter((p,k) =>
-        state.board[j]===state.board[k] && j!==k && Math.hypot(at.x-p.x,at.y-p.y)<1.01);
-      assert.ok(same.length<2);
-    }
   }
 });

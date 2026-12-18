@@ -56,7 +56,7 @@ dialog{color:var(--cream);width:min(455px,92vw);max-height:92dvh;background:line
 dialog::backdrop{background:#031b1cd4;backdrop-filter:blur(5px)}
 .flower{width:58px;fill:#ff896b}
 h2{font-size:38px}
-#copy{line-height:1.5;font-weight:500;color:#e0edd9}
+#copy{line-height:1.5;font-weight:500;color:#e0edd9;overflow-wrap:anywhere}
 #copy ol{text-align:left;padding-left:22px}
 li{margin:9px 0}
 li::marker{color:var(--gold);font-weight:800}

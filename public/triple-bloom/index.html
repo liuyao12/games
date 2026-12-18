@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#082e31">
 <title>Triple Bloom · Pocket Arcade</title>
-<meta name="description" content="Swipe a whole hexagonal garden in six directions. Join three matching tiles, start a chain reaction and grow a 2,187.">
+<meta name="description" content="Swipe a hexagonal garden in six directions. When two equal tiles collide, their whole matching group merges.">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -60,7 +60,7 @@
    <button id="help" aria-label="How to play"><svg class="icon"><use href="#helpIcon"/></svg></button>
   </nav>
  </header>
- <div id="guide">Swipe the whole board. <span>Three equal tiles merge when they touch.</span></div>
+ <div id="guide">Swipe the whole board. <span id="rule"></span></div>
  <section class="field" aria-label="Triple Bloom">
   <div id="play">
    <svg id="board" viewBox="-320 -280 640 560" role="group" aria-label="Hexagonal board. Swipe or use the six arrows.">
@@ -75,8 +75,8 @@
   <button class="tool right" id="new"><svg class="icon"><use href="#refresh"/></svg>New game</button>
  </section>
  <footer>
-  <div id="ladder" aria-label="Tile progression"></div>
-  <p id="target">Grow a 2,187 tile</p>
+  <div id="ladder" aria-label="Biggest tile milestones"></div>
+  <p id="target"></p>
  </footer>
  <div id="announcement" aria-live="polite"></div>
 </main>
